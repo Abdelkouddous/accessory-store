@@ -103,7 +103,7 @@ Each module owns its models, schemas and routes. Modules talk to each other only
 |---|---|---|
 | `DATABASE_URL` | local Postgres | `postgres://` and `postgresql://` are accepted too |
 | `JWT_SECRET` | dev value | ≥ 32 characters; **required in production** |
-| `JWT_EXPIRE_MINUTES` | `720` | Admin token lifetime |
+| `JWT_EXPIRE_MINUTES` | `480` (8 h) | Admin token lifetime |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | demo values | First admin, created by the seed; password **required in production** |
 | `CORS_ORIGINS` | `http://localhost:3000` | Storefront origin(s), comma-separated |
 | `ENVIRONMENT` | `development` | `production` refuses to start with default secrets |

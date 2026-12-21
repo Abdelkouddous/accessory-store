@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # Auth: JWT for the admin dashboard. JWT_SECRET has no default on purpose in production.
     jwt_secret: str = Field(default="dev-only-change-me-dev-only-change-me", min_length=32)
     jwt_algorithm: str = "HS256"
-    jwt_expire_minutes: int = 60 * 12
+    jwt_expire_minutes: int = 60 * 8  # admin token in a browser tab: one working day (ADR-0003)
 
     # First admin account, created by `python -m app.seed` if it doesn't exist yet.
     admin_email: str = "admin@example.com"
