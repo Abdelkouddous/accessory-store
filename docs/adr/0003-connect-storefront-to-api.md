@@ -274,10 +274,16 @@ Each PR leaves `main` working. Branch names follow the PR.
 - **API changes:** none. `docs/openapi.json` is unchanged. The frontend only consumes it.
 - **Tests to add:** Vitest unit tests (PR A), Testing Library component tests (PR B, C) and the Playwright smoke (PR B, C), as listed in §7. No backend tests, because there is no backend change.
 
+## Owner decisions (2026-12-21)
+- **Order deletion and JSON backup import/export: dropped.** Cancel replaces delete; there is no import. No CSV export for now (would be its own ADR).
+- **Old `localStorage` data is demo data only.** PR C clears the `dz_shop_*` keys on first load; no import script.
+- **PR B and PR C are deployed together.** No interim "admin via `/docs`" period. B may merge first, but no deploy happens until C is merged.
+- **Admin token lifetime: 8 hours** (`JWT_EXPIRE_MINUTES=480`), changed in PR C together with the login screen.
+
 ## Open questions (assumption if unanswered)
-1. Does the deployed storefront's `localStorage` hold **real** orders or products on the owner's browser? *Assumption: no, it's demo data. If yes, the owner exports it with the current backup button before PR B is deployed, and real orders are re-entered via `/docs`. This ADR doesn't automate any import.*
-2. Is the interim admin notice (admin via `/docs`) acceptable between PR B and PR C, or should B and C be deployed together? *Assumption: notice is acceptable. Render deploys stay the owner's call.*
-3. Is an order export (CSV) wanted? *Assumption: not now. If yes, a backend endpoint `GET /admin/orders/export` via its own ADR.*
-4. Should `JWT_EXPIRE_MINUTES` drop from 720 to e.g. 120 now that the token sits in a browser? *Assumption: keep 720 and revisit with the rate-limit ADR.*
+1. *(Answered above: demo data.)* Does the deployed storefront's `localStorage` hold **real** orders or products on the owner's browser? *Assumption: no, it's demo data. If yes, the owner exports it with the current backup button before PR B is deployed, and real orders are re-entered via `/docs`. This ADR doesn't automate any import.*
+2. *(Answered above: deploy B and C together.)* Is the interim admin notice (admin via `/docs`) acceptable between PR B and PR C, or should B and C be deployed together? *Assumption: notice is acceptable. Render deploys stay the owner's call.*
+3. *(Answered above: not now.)* Is an order export (CSV) wanted? *Assumption: not now. If yes, a backend endpoint `GET /admin/orders/export` via its own ADR.*
+4. *(Answered above: 480 minutes.)* Should `JWT_EXPIRE_MINUTES` drop from 720 to e.g. 120 now that the token sits in a browser? *Assumption: keep 720 and revisit with the rate-limit ADR.*
 5. Is a Latin `slug` input acceptable for the admin, or should the backend generate slugs (backend change + ADR)? *Assumption: input field, pre-filled with `product-<timestamp>` that the admin can edit.*
 6. Should the "closed" state (both flags off) hide products or just disable buying? *Assumption: show the catalog, disable buying.*
