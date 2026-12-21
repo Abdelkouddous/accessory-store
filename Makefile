@@ -16,8 +16,8 @@ test:         ## backend tests (needs `make db`)
 	$(MAKE) -C backend test
 web:          ## storefront dev server → http://localhost:3000
 	npm --prefix frontend run dev
-web-check:    ## storefront type check + production build
-	npm --prefix frontend run lint && npm --prefix frontend run build
+web-check:    ## storefront type check, unit tests and production build
+	npm --prefix frontend run lint && npm --prefix frontend test && npm --prefix frontend run build
 up:           ## everything in Docker: db + api + web
 	docker compose up --build
 down:
