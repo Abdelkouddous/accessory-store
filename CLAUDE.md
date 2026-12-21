@@ -52,6 +52,8 @@ Modules use other modules only through their `models` or `service`, never throug
 | `test-writer` | Add or extend pytest coverage | `tests/` only |
 | `migration-guard` | After model or migration changes | nothing (uses a scratch DB) |
 | `api-contract-keeper` | After API changes; keeps `docs/openapi.json` and frontend types in sync | `docs/openapi.json` via script |
+| `ui-ux-designer` | Figma screens and flows from the API contract; Upwork portfolio entries (previews only) | `docs/design/` + Figma files |
 
 Typical flow for a feature: **architect → (implement) → test-writer → migration-guard (if models changed) → api-contract-keeper (if API changed) → code-reviewer.**
+Upwork: agents only create previews; confirming, uploading or publishing always asks the user first.
 A Stop hook (`.claude/hooks/verify.sh`) runs the test suite when app, migration or test files changed and blocks finishing while it fails.
