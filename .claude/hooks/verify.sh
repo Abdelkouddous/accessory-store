@@ -10,11 +10,12 @@ if printf '%s' "$input" | grep -q '"stop_hook_active"[[:space:]]*:[[:space:]]*tr
   exit 0
 fi
 
-# Only run when relevant files changed (uncommitted or new).
-if ! git status --porcelain -- app alembic tests scripts requirements.txt | grep -q .; then
+# Only run when backend files changed (uncommitted or new). Frontend checks run in CI.
+if ! git status --porcelain -- backend/app backend/alembic backend/alembic.ini backend/tests backend/scripts backend/requirements.txt docs/openapi.json | grep -q .; then
   exit 0
 fi
 
+cd backend || exit 0   # alembic.ini, .env and the venv live here
 PY=.venv/bin/python
 [ -x "$PY" ] || PY=python3
 
@@ -25,7 +26,7 @@ url = os.environ.get("DATABASE_URL", "postgresql://accessory:accessory@localhost
 psycopg.connect(url.replace("postgresql+psycopg://", "postgresql://"), connect_timeout=2).close()
 PYEOF
 then
-  echo '{"systemMessage": "verify hook: Postgres is not reachable, tests were NOT run. Start it with `make db`."}'
+  echo '{"systemMessage": "verify hook: Postgres is not reachable, tests were NOT run. Start it with `make db` from the repo root."}'
   exit 0
 fi
 

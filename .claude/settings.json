@@ -12,7 +12,13 @@
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
-      "Bash(git show:*)"
+      "Bash(git show:*)",
+      "Bash(make -C backend:*)",
+      "Bash(make web-check)",
+      "Bash(npm --prefix frontend run lint)",
+      "Bash(npm --prefix frontend run build)",
+      "Bash(cd backend && .venv/bin/pytest:*)",
+      "Bash(cd backend && .venv/bin/alembic check:*)"
     ],
     "ask": [
       "Bash(git push:*)",
@@ -25,13 +31,13 @@
       "mcp__Upwork__upwork__confirm_attachment_upload"
     ],
     "deny": [
-      "Read(./.env)",
-      "Read(./.env.*)",
-      "Edit(./.env)",
-      "Edit(./.env.*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
-      "Bash(docker compose down -v:*)"
+      "Bash(docker compose down -v:*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)"
     ]
   },
   "hooks": {

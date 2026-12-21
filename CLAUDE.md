@@ -1,25 +1,33 @@
-# CLAUDE.md — Accessory Store API
+# CLAUDE.md — Accessory Store (monorepo)
 
-FastAPI + PostgreSQL backend for an Algerian phone-accessories shop (cash on delivery, 58 wilayas).
-The React storefront lives in a separate repo (`Phone-Accessories-Store-and-Dashboard`) and does not call this API yet.
+Algerian phone-accessories shop (cash on delivery, 58 wilayas): `backend/` is the FastAPI + PostgreSQL API, `frontend/` the React storefront and admin dashboard (Arabic, RTL), `docs/` is shared (ADRs, `docs/openapi.json` contract).
+The storefront does not call the API yet: it still uses `localStorage` and a PIN. Connecting them is the current work (ADR-0002).
 
-## Stack
+## Backend stack
 Python 3.13 · FastAPI · SQLAlchemy 2 (sync, psycopg 3) · Alembic · Pydantic v2 · PostgreSQL 16 · PyJWT + bcrypt · Scalar docs at `/docs`.
 
 ## Commands
+From the repo root (the root Makefile delegates to `backend/` and `frontend/`):
 ```bash
-make install          # .venv + dev deps
+make install          # backend/.venv + frontend node_modules
 make db               # Postgres in Docker (:5432)
 make migrate seed     # alembic upgrade head + seed (with demo orders)
-make run              # http://localhost:8000/docs
-make test             # pytest on a real Postgres test DB (needs `make db`)
+make run              # API → http://localhost:8000/docs
+make web              # storefront → http://localhost:3000
+make test             # backend pytest on a real Postgres test DB (needs `make db`)
+make web-check        # frontend: tsc --noEmit + vite build
+docker compose up --build   # db + api + web
+```
+Backend-only commands run **from `backend/`** (alembic.ini, .env and the venv live there):
+```bash
+cd backend
 .venv/bin/alembic revision --autogenerate -m "..."   # after any model change, then READ the file
-.venv/bin/python scripts/export_openapi.py           # refresh docs/openapi.json after any API change
+.venv/bin/python scripts/export_openapi.py           # refresh ../docs/openapi.json after any API change
 ```
 
-## Layout (modular monolith)
-`app/modules/<module>/{models,schemas,router,service}.py` for catalog, shipping, orders, shop, auth.
-`app/core/` has settings, DB session and security. `app/models.py` imports every model (needed by Alembic).
+## Backend layout (modular monolith)
+`backend/app/modules/<module>/{models,schemas,router,service}.py` for catalog, shipping, orders, shop, auth.
+`backend/app/core/` has settings, DB session and security. `backend/app/models.py` imports every model (needed by Alembic).
 Modules use other modules only through their `models` or `service`, never through another module's `router`.
 
 ## Non-negotiable business rules
@@ -31,10 +39,18 @@ Modules use other modules only through their `models` or `service`, never throug
 6. **Validate before mutating**: a rejected request must leave nothing half-applied in the session.
 7. **Schema changes only through Alembic.** Every model change ships with a migration that also downgrades; `alembic check` must report no drift.
 
+## Frontend (`frontend/`)
+Vite 6 · React 19 · TypeScript · Tailwind 4 · `motion` · `lucide-react`. Node 22 (`.nvmrc`), `package-lock.json` committed (use `npm ci`).
+- **Arabic first, RTL** (`dir="rtl"`, Cairo font); numbers and phone numbers stay LTR; prices shown as `2 400 دج`.
+- **The frontend never computes or sends prices or totals as truth.** It shows the server's numbers (`POST /orders` response, `/shipping/quote`).
+- API base URL comes from `VITE_API_URL`. **No secrets in `VITE_*`**: they are bundled into public JS. Admin auth = JWT from `POST /api/v1/auth/login`, never a PIN.
+- Types must match `docs/openapi.json` (API uses snake_case; map at the API-client boundary, don't rename API fields).
+- Check before finishing: `npm --prefix frontend run lint && npm --prefix frontend run build`.
+
 ## Conventions
 - Pydantic schemas: `XCreate` / `XUpdate` (all optional, `exclude_unset`) / `XOut` (`from_attributes`). Responses always use `response_model`.
 - Errors: `HTTPException` with 404 missing, 409 conflict/state, 422 validation, 401 auth, 403 closed. Same message for "wrong id" and "wrong owner" cases.
-- Tests: `tests/`, real Postgres, `client` / `admin_headers` / `order_payload` fixtures, one rolled-back transaction per test. New endpoint ⇒ happy path + each error code + auth test.
+- Backend tests: `backend/tests/`, real Postgres, `client` / `admin_headers` / `order_payload` fixtures, one rolled-back transaction per test. New endpoint ⇒ happy path + each error code + auth test.
 - Commits: Conventional Commits (`feat(orders): ...`), small and focused. Work on a branch; `main` is protected by review.
 - Architecture decisions go in `docs/adr/NNNN-title.md` (template `0000`).
 
@@ -49,11 +65,11 @@ Modules use other modules only through their `models` or `service`, never throug
 |---|---|---|
 | `software-architect` | Design before building a feature; writes an ADR | `docs/adr/` only |
 | `code-reviewer` | Review a diff against the rules above | nothing |
-| `test-writer` | Add or extend pytest coverage | `tests/` only |
+| `test-writer` | Add or extend pytest coverage | `backend/tests/` only |
 | `migration-guard` | After model or migration changes | nothing (uses a scratch DB) |
 | `api-contract-keeper` | After API changes; keeps `docs/openapi.json` and frontend types in sync | `docs/openapi.json` via script |
 | `ui-ux-designer` | Figma screens and flows from the API contract; Upwork portfolio entries (previews only) | `docs/design/` + Figma files |
 
 Typical flow for a feature: **architect → (implement) → test-writer → migration-guard (if models changed) → api-contract-keeper (if API changed) → code-reviewer.**
 Upwork: agents only create previews; confirming, uploading or publishing always asks the user first.
-A Stop hook (`.claude/hooks/verify.sh`) runs the test suite when app, migration or test files changed and blocks finishing while it fails.
+A Stop hook (`.claude/hooks/verify.sh`) runs the backend test suite when backend files changed and blocks finishing while it fails. Frontend checks run in CI (`frontend` job).
