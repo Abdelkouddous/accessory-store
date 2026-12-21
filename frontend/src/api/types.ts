@@ -15,6 +15,8 @@ export interface ApiProduct {
   images: string[];
   features: string[];
   inStock: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ApiWilaya {

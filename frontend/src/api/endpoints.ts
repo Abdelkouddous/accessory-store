@@ -2,7 +2,8 @@
 // a contract change in docs/openapi.json breaks `tsc` here.
 import { request } from './http';
 import {
-  fromOrderForm, fromProductForm, toOrder, toProduct, toShop, toStats, toWilaya,
+  fromOrderForm, fromProductChanges, fromProductForm, fromShopChanges, fromWilayaChanges,
+  toOrder, toProduct, toShop, toStats, toWilaya,
 } from './mappers';
 import type { components, paths } from './schema';
 import type {
@@ -57,16 +58,18 @@ export const createProduct = async (form: ProductForm): Promise<ApiProduct> =>
     body: fromProductForm(form), auth: true, context: 'product',
   }));
 
-export const updateProduct = async (id: string, changes: S['ProductUpdate']): Promise<ApiProduct> =>
+export const updateProduct = async (id: string, changes: Partial<Omit<ProductForm, 'slug'>>): Promise<ApiProduct> =>
   toProduct(await request<S['ProductOut']>('PATCH', `/admin/products/${encodeURIComponent(id)}`, {
-    body: changes, auth: true, context: 'product',
+    body: fromProductChanges(changes), auth: true, context: 'product',
   }));
 
 export const deleteProduct = (id: string): Promise<void> =>
   request<void>('DELETE', `/admin/products/${encodeURIComponent(id)}`, { auth: true, context: 'product' });
 
-export const updateWilaya = async (code: number, changes: S['WilayaUpdate']): Promise<ApiWilaya> =>
-  toWilaya(await request<S['WilayaOut']>('PATCH', `/admin/shipping/wilayas/${code}`, { body: changes, auth: true }));
+export const updateWilaya = async (
+  code: number, changes: Partial<Pick<ApiWilaya, 'homePrice' | 'deskPrice' | 'available'>>,
+): Promise<ApiWilaya> =>
+  toWilaya(await request<S['WilayaOut']>('PATCH', `/admin/shipping/wilayas/${code}`, { body: fromWilayaChanges(changes), auth: true }));
 
-export const updateShop = async (changes: S['ShopSettingsUpdate']): Promise<ApiShop> =>
-  toShop(await request<S['ShopSettingsOut']>('PATCH', '/admin/shop', { body: changes, auth: true }));
+export const updateShop = async (changes: Partial<ApiShop>): Promise<ApiShop> =>
+  toShop(await request<S['ShopSettingsOut']>('PATCH', '/admin/shop', { body: fromShopChanges(changes), auth: true }));
