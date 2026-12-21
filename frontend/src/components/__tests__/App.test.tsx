@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, MESSAGES } from '../../api/errors';
@@ -26,7 +26,7 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByText(product.title)).toBeTruthy();
     expect(mocked.listProducts).toHaveBeenCalledWith({ limit: 100 });
-    expect(document.title).toBe('الفخامة');
+    await waitFor(() => expect(document.title).toBe('الفخامة')); // set in an effect after render
   });
 
   it('says the server is waking up after 4 s (cold start)', async () => {
