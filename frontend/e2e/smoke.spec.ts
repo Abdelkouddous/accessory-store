@@ -16,7 +16,7 @@ test.beforeAll(() => {
   }
 });
 
-test('a customer places a COD order and it is stored with server prices', async ({ page }) => {
+test('a customer places a COD order, the admin ships it, all with server prices', async ({ page }) => {
   const api = await request.newContext();
   const wilaya = (await (await api.get(`${API}/shipping/wilayas`)).json()).find((w: { code: number }) => w.code === 31);
   const product = (await (await api.get(`${API}/products`, { params: { in_stock: true, limit: 1 } })).json()).items[0];
@@ -54,7 +54,22 @@ test('a customer places a COD order and it is stored with server prices', async 
     subtotal: product.price, shipping_fee: wilaya.desk_price, total_amount: expectedTotal,
   });
 
-  // Clean up: cancel the test order so it doesn't count as cash to collect.
+  // Step 2: the admin logs in through the UI and ships the order.
+  await page.goto('/#admin');
+  await page.getByLabel('البريد الإلكتروني').fill(ADMIN.email);
+  await page.getByLabel('كلمة المرور').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
+  await page.getByLabel('بحث في الطلبات').fill(number);
+  const row = page.getByRole('listitem').filter({ hasText: number });
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole('button', { name: 'تم التسليم والدفع' })).toHaveCount(0); // not allowed from pending
+  await row.getByRole('button', { name: 'تم الشحن' }).click();
+  await expect(row.getByText('تم الشحن', { exact: true })).toBeVisible(); // status chip
+
+  const afterShip = await (await api.get(`${API}/admin/orders`, { params: { q: number }, headers: auth })).json();
+  expect(afterShip.items[0].status).toBe('shipped');
+
+  // Clean up: cancel the test order so it doesn't count as cash to collect (shipped → cancelled is allowed).
   const cancelled = await api.patch(`${API}/admin/orders/${orders.items[0].id}/status`, { data: { status: 'cancelled' }, headers: auth });
   expect(cancelled.ok()).toBe(true);
   await api.dispose();

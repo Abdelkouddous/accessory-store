@@ -6,6 +6,7 @@ import { product, shop, wilayas } from './storeFixtures';
 
 vi.mock('../../api/endpoints', () => ({
   getShop: vi.fn(), listProducts: vi.fn(), listWilayas: vi.fn(), placeOrder: vi.fn(),
+  login: vi.fn(), me: vi.fn(), getStats: vi.fn(),
 }));
 import * as api from '../../api/endpoints';
 import App from '../../App';
@@ -53,10 +54,21 @@ describe('App', () => {
     expect(await screen.findByText(product.title)).toBeTruthy();
   });
 
-  it('#admin shows the interim notice instead of the old localStorage dashboard', async () => {
+  it('#admin lazy-loads the admin login (no PIN, no admin data before login)', async () => {
     serveStore();
     window.location.hash = '#admin';
     render(<App />);
-    expect(screen.getByText('لوحة التحكم قيد الترقية')).toBeTruthy();
+    expect(await screen.findByLabelText('كلمة المرور')).toBeTruthy();
+    expect(screen.queryByText(/0000|PIN/)).toBeNull();
+  });
+
+  it('removes the old localStorage demo data once', async () => {
+    localStorage.setItem('dz_shop_orders', '[{"id":"ORD-1"}]');
+    localStorage.setItem('unrelated', 'keep');
+    vi.resetModules();
+    await import('../../App');
+    expect(localStorage.getItem('dz_shop_orders')).toBeNull();
+    expect(localStorage.getItem('unrelated')).toBe('keep');
+    localStorage.clear();
   });
 });
