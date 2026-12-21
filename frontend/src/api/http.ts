@@ -1,7 +1,8 @@
 // The single HTTP entry point for the API.
 // - Base URL from VITE_API_URL (+ /api/v1). Missing in a production build = configuration error,
 //   raised on the first request (call `getBaseUrl()` at startup to fail earlier).
-// - Timeouts: 70 s until the server first answers (free-tier cold start), 20 s afterwards.
+// - Timeouts: 70 s while the server may be asleep (never answered, or idle > 10 min) and always for
+//   POST /orders; 20 s otherwise.
 //   Worst case for a GET: two attempts, up to 90 s before an error is shown.
 // - GET is retried once on a network error or 502/503/504.
 //   POST/PATCH/DELETE are NEVER retried: a duplicate POST /orders would create a second COD order.
@@ -19,6 +20,8 @@ export interface RequestOptions {
 
 const FIRST_TIMEOUT_MS = 70_000;
 const TIMEOUT_MS = 20_000;
+// Render's free tier sleeps after ~15 min idle: after this long without an answer, expect a cold start again.
+const IDLE_COLD_START_MS = 10 * 60_000;
 const RETRYABLE = new Set([502, 503, 504]);
 const DEV_FALLBACK = 'http://localhost:8000';
 
@@ -37,7 +40,7 @@ export function resolveBaseUrl(env: Env): string {
 let baseUrl: string | null = null;
 let tokenGetter: () => string | null = () => null;
 let onUnauthorized: (() => void) | null = null;
-let firstRequestDone = false;
+let lastAnswerAt: number | null = null; // when the server last answered (any status)
 let fetchImpl: typeof fetch = (input, init) => fetch(input, init);
 
 export function configureHttp(opts: {
@@ -51,7 +54,7 @@ export function configureHttp(opts: {
   if (opts.getToken) tokenGetter = opts.getToken;
   if (opts.onUnauthorized !== undefined) onUnauthorized = opts.onUnauthorized;
   if (opts.fetch) fetchImpl = opts.fetch;
-  if (opts.resetFirstRequest) firstRequestDone = false;
+  if (opts.resetFirstRequest) lastAnswerAt = null;
 }
 
 export function getBaseUrl(): string {
@@ -78,7 +81,11 @@ async function once(method: Method, url: string, opts: RequestOptions): Promise<
     if (token) headers.Authorization = `Bearer ${token}`;
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), firstRequestDone ? TIMEOUT_MS : FIRST_TIMEOUT_MS);
+  const coldStart = lastAnswerAt === null || Date.now() - lastAnswerAt > IDLE_COLD_START_MS;
+  // Orders always get the long timeout: giving up early on a slow POST that the server still completes
+  // invites the customer to resubmit and create a duplicate cash-on-delivery order.
+  const ms = coldStart || opts.context === 'order' ? FIRST_TIMEOUT_MS : TIMEOUT_MS;
+  const timer = setTimeout(() => controller.abort(), ms);
   try {
     const res = await fetchImpl(url, {
       method,
@@ -86,7 +93,7 @@ async function once(method: Method, url: string, opts: RequestOptions): Promise<
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
       signal: controller.signal,
     });
-    firstRequestDone = true; // the server answered: no more cold-start allowance
+    lastAnswerAt = Date.now(); // the server answered: it's awake
     if (res.status === 204) return { status: 204, ok: true, body: undefined, json: true };
     const text = await res.text(); // always consume the body (also on retried 5xx) so the connection is freed
     try {
@@ -111,7 +118,7 @@ export async function request<T>(method: Method, path: string, opts: RequestOpti
       res = await once(method, url, opts);
     } catch (err) {
       if (attempt < attempts) continue;
-      throw networkError(err);
+      throw networkError(err, context, method);
     }
     if (RETRYABLE.has(res.status) && attempt < attempts) continue;
     break;

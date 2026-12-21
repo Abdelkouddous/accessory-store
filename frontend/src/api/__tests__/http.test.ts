@@ -133,6 +133,53 @@ describe('request', () => {
     }
   });
 
+  it('always gives POST /orders the long timeout, even when the server is awake', async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockImplementationOnce(async () => json(200, {}));
+      await request('GET', '/shop'); // server is awake now
+      fetchMock.mockImplementation((_: unknown, init?: RequestInit) => new Promise<Response>((_, reject) => {
+        init!.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      }));
+      let settled = false;
+      const order = request<never>('POST', '/orders', { body: {}, context: 'order' }).catch((e: ApiError) => { settled = true; return e; });
+      await vi.advanceTimersByTimeAsync(69_999);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      // No answer: the order may exist, so the message must not invite a resubmit.
+      expect((await order).message).toBe(MESSAGES.orderMaybeSent);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('treats a server idle for more than 10 minutes as asleep again (Render free tier)', async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockImplementationOnce(async () => json(200, {}));
+      await request('GET', '/shop');
+      vi.setSystemTime(Date.now() + 11 * 60_000);
+      fetchMock.mockImplementation((_: unknown, init?: RequestInit) => new Promise<Response>((_, reject) => {
+        init!.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      }));
+      let settled = false;
+      const p = request<never>('PATCH', '/admin/shop', { auth: true, body: {} }).catch(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(settled).toBe(false); // would have timed out at 20 s if considered awake
+      await vi.advanceTimersByTimeAsync(50_000);
+      await p;
+      expect(settled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a network error on an order says it may have been sent; on a GET it says retry', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(request('POST', '/orders', { body: {}, context: 'order' })).rejects.toMatchObject({ status: 0, message: MESSAGES.orderMaybeSent });
+    await expect(request('GET', '/shop')).rejects.toMatchObject({ status: 0, message: MESSAGES.network });
+  });
+
   it.each(['PATCH', 'DELETE'] as const)('never retries a %s', async (method) => {
     fetchMock.mockImplementation(async () => json(503, { detail: 'busy' }));
     await expect(request(method, '/admin/products/x', { auth: true })).rejects.toMatchObject({ status: 503 });
