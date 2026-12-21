@@ -121,7 +121,7 @@ We connect the frontend to the existing API **without backend changes**. We use 
 - The PIN screen becomes an email + password form → `login()`. On success, `{token, expiresAt = now + expires_in}` is stored in `sessionStorage` under `admin_session`, then `me()` is called to show the email.
 - On boot with a stored session: if it has expired locally, clear it. Otherwise call `me()`. A 401 clears it and shows the login form.
 - `useAdminSession()` exposes `{session, login, logout}`. Every `auth: true` request that gets a 401 calls `logout('expired')`, which clears storage, drops admin data from state and returns to the login form with "انتهت الجلسة". A timer also logs out at `expiresAt`.
-- Logout ("خروج" button) clears `sessionStorage` and state. The JWT is stateless and stays valid until `exp`, which is accepted. A shorter `JWT_EXPIRE_MINUTES` is open question 4.
+- Logout ("خروج" button) clears `sessionStorage` and state. The JWT is stateless and stays valid until `exp`, which is accepted. The token lifetime is 8 hours (`JWT_EXPIRE_MINUTES=480`, owner decision).
 - No token in URLs, logs or `VITE_*`. No credentials in the bundle. The admin account is created by `python -m app.seed` from `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
 - `#admin` hash routing stays. Before login, the admin UI renders nothing but the form and fetches no admin data.
 
@@ -290,6 +290,6 @@ Each PR leaves `main` working. Branch names follow the PR.
 1. *(Answered above: demo data.)* Does the deployed storefront's `localStorage` hold **real** orders or products on the owner's browser? *Assumption: no, it's demo data. If yes, the owner exports it with the current backup button before PR B is deployed, and real orders are re-entered via `/docs`. This ADR doesn't automate any import.*
 2. *(Answered above: deploy B and C together.)* Is the interim admin notice (admin via `/docs`) acceptable between PR B and PR C, or should B and C be deployed together? *Assumption: notice is acceptable. Render deploys stay the owner's call.*
 3. *(Answered above: not now.)* Is an order export (CSV) wanted? *Assumption: not now. If yes, a backend endpoint `GET /admin/orders/export` via its own ADR.*
-4. *(Answered above: 480 minutes.)* Should `JWT_EXPIRE_MINUTES` drop from 720 to e.g. 120 now that the token sits in a browser? *Assumption: keep 720 and revisit with the rate-limit ADR.*
+4. *(Answered above: 480 minutes.)* Should `JWT_EXPIRE_MINUTES` drop from 720 to e.g. 120 now that the token sits in a browser? *Decided: 480 minutes (8 h). Login rate limiting stays a separate backend ADR.*
 5. Is a Latin `slug` input acceptable for the admin, or should the backend generate slugs (backend change + ADR)? *Assumption: input field, pre-filled with `product-<timestamp>` that the admin can edit.*
 6. Should the "closed" state (both flags off) hide products or just disable buying? *Assumption: show the catalog, disable buying.*

@@ -50,7 +50,8 @@ export function useAdminSession() {
 
   useEffect(() => {
     mounted.current = true;
-    configureHttp({ onUnauthorized: () => logout('expired') });
+    // Ignore a late 401 for a token that is no longer the current one (e.g. sent before a re-login).
+    configureHttp({ onUnauthorized: (sentToken) => { if (sentToken === loadSession()?.token) logout('expired'); } });
     return () => { mounted.current = false; configureHttp({ onUnauthorized: null }); };
   }, [logout]);
 

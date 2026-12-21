@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { getShop, listProducts, listWilayas } from './api/endpoints';
 import { getBaseUrl } from './api/http';
 import { useResource } from './api/useResource';
+import ChunkErrorBoundary from './components/ChunkErrorBoundary';
 import LandingPage from './components/LandingPage';
 import { LoadErrorScreen, LoadingScreen } from './components/StatusScreens';
 
@@ -48,9 +49,11 @@ export default function App() {
 
   if (view === 'admin') {
     return (
-      <Suspense fallback={<LoadingScreen slow={false} />}>
-        <AdminApp onBackToStore={goToStore} />
-      </Suspense>
+      <ChunkErrorBoundary>
+        <Suspense fallback={<LoadingScreen slow={false} />}>
+          <AdminApp onBackToStore={goToStore} />
+        </Suspense>
+      </ChunkErrorBoundary>
     );
   }
   if (!store.data && store.error) return <LoadErrorScreen message={store.error.message} onRetry={store.reload} />;

@@ -39,14 +39,14 @@ export function resolveBaseUrl(env: Env): string {
 // --- module state, injectable for tests ---------------------------------------------------
 let baseUrl: string | null = null;
 let tokenGetter: () => string | null = () => null;
-let onUnauthorized: (() => void) | null = null;
+let onUnauthorized: ((sentToken: string | null) => void) | null = null;
 let lastAnswerAt: number | null = null; // when the server last answered (any status)
 let fetchImpl: typeof fetch = (input, init) => fetch(input, init);
 
 export function configureHttp(opts: {
   baseUrl?: string;
   getToken?: () => string | null;
-  onUnauthorized?: (() => void) | null;
+  onUnauthorized?: ((sentToken: string | null) => void) | null;
   fetch?: typeof fetch;
   resetFirstRequest?: boolean;
 }): void {
@@ -70,16 +70,14 @@ export function buildUrl(path: string, query?: RequestOptions['query']): string 
   return url.toString();
 }
 
-interface RawResponse { status: number; ok: boolean; body: unknown; json: boolean }
+interface RawResponse { status: number; ok: boolean; body: unknown; json: boolean; sentToken: string | null }
 
 /** One attempt: fetch AND read the body under the same timeout, so a stalled body can't hang forever. */
 async function once(method: Method, url: string, opts: RequestOptions): Promise<RawResponse> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
-  if (opts.auth) {
-    const token = tokenGetter();
-    if (token) headers.Authorization = `Bearer ${token}`;
-  }
+  const sentToken = opts.auth ? tokenGetter() : null;
+  if (sentToken) headers.Authorization = `Bearer ${sentToken}`;
   const controller = new AbortController();
   const coldStart = lastAnswerAt === null || Date.now() - lastAnswerAt > IDLE_COLD_START_MS;
   // Orders always get the long timeout: giving up early on a slow POST that the server still completes
@@ -94,12 +92,12 @@ async function once(method: Method, url: string, opts: RequestOptions): Promise<
       signal: controller.signal,
     });
     lastAnswerAt = Date.now(); // the server answered: it's awake
-    if (res.status === 204) return { status: 204, ok: true, body: undefined, json: true };
+    if (res.status === 204) return { status: 204, ok: true, body: undefined, json: true, sentToken };
     const text = await res.text(); // always consume the body (also on retried 5xx) so the connection is freed
     try {
-      return { status: res.status, ok: res.ok, body: text ? JSON.parse(text) : null, json: true };
+      return { status: res.status, ok: res.ok, body: text ? JSON.parse(text) : null, json: true, sentToken };
     } catch {
-      return { status: res.status, ok: res.ok, body: null, json: false };
+      return { status: res.status, ok: res.ok, body: null, json: false, sentToken };
     }
   } finally {
     clearTimeout(timer);
@@ -127,7 +125,7 @@ export async function request<T>(method: Method, path: string, opts: RequestOpti
 
   if (!res.ok) {
     const error = toApiError(res.status, res.body, context);
-    if (res.status === 401 && opts.auth && context !== 'login') onUnauthorized?.();
+    if (res.status === 401 && opts.auth && context !== 'login') onUnauthorized?.(res.sentToken);
     if (res.status >= 500) console.error('API error', res.status, res.body);
     throw error;
   }

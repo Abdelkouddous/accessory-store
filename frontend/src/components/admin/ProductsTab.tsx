@@ -1,5 +1,5 @@
 import { Edit, Plus, Trash2, X } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createProduct, deleteProduct, listProducts, updateProduct } from '../../api/endpoints';
 import type { ApiProduct, ProductForm } from '../../api/types';
 import { buttonClass, Card, ErrorBox, errorText, ghostButtonClass, inputClass, Money, Spinner } from './ui';
@@ -32,6 +32,21 @@ function ProductModal({ product, onClose, onSaved }: {
 }) {
   const initial = product ? toForm(product) : emptyForm();
   const [form, setForm] = useState<ProductForm>(initial);
+  // Prices as typed, so an emptied field is an error instead of silently becoming 0.
+  const [priceText, setPriceText] = useState(product ? String(initial.price) : '');
+  const [compareText, setCompareText] = useState(initial.comparePrice ? String(initial.comparePrice) : '');
+  const firstField = useRef<HTMLInputElement>(null);
+
+  // Keyboard: focus the first field on open, Escape closes, focus returns to the opener on close.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => { // runs once per opening, not on every render
+    const opener = document.activeElement as HTMLElement | null;
+    firstField.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current(); };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); opener?.focus?.(); };
+  }, []);
   const [imageUrl, setImageUrl] = useState(initial.images[0] ?? '');
   const [featuresText, setFeaturesText] = useState(initial.features.join('\n'));
   const [error, setError] = useState<string>();
@@ -41,8 +56,12 @@ function ProductModal({ product, onClose, onSaved }: {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    if (!/^\d+$/.test(priceText.trim())) return setError('أدخل سعراً صحيحاً بالدينار');
+    if (compareText.trim() && !/^\d+$/.test(compareText.trim())) return setError('السعر القديم غير صحيح');
     const next: ProductForm = {
       ...form,
+      price: Number(priceText.trim()),
+      comparePrice: compareText.trim() ? Number(compareText.trim()) : undefined,
       // Editing image #1 keeps any extra images the product already has.
       images: imageUrl.trim() ? [imageUrl.trim(), ...initial.images.slice(1)] : initial.images.slice(1),
       features: featuresText.split('\n').map((f) => f.trim()).filter(Boolean),
@@ -75,7 +94,7 @@ function ProductModal({ product, onClose, onSaved }: {
         <ErrorBox message={error} />
         <div className="space-y-1">
           <label htmlFor="p-title" className="text-xs font-bold text-slate-700">اسم المنتج</label>
-          <input id="p-title" required minLength={2} value={form.title} onChange={(e) => set('title', e.target.value)} className={inputClass} />
+          <input id="p-title" ref={firstField} required minLength={2} value={form.title} onChange={(e) => set('title', e.target.value)} className={inputClass} />
         </div>
         <div className="space-y-1">
           <label htmlFor="p-slug" className="text-xs font-bold text-slate-700">الرابط المختصر (slug)</label>
@@ -86,11 +105,11 @@ function ProductModal({ product, onClose, onSaved }: {
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <label htmlFor="p-price" className="text-xs font-bold text-slate-700">السعر (دج)</label>
-            <input id="p-price" dir="ltr" type="number" min={0} step={1} required value={form.price} onChange={(e) => set('price', Number(e.target.value))} className={`${inputClass} font-mono`} />
+            <input id="p-price" dir="ltr" inputMode="numeric" required value={priceText} onChange={(e) => setPriceText(e.target.value)} className={`${inputClass} font-mono`} />
           </div>
           <div className="space-y-1">
             <label htmlFor="p-compare" className="text-xs font-bold text-slate-700">السعر القديم (اختياري)</label>
-            <input id="p-compare" dir="ltr" type="number" min={0} step={1} value={form.comparePrice ?? ''} onChange={(e) => set('comparePrice', e.target.value ? Number(e.target.value) : undefined)} className={`${inputClass} font-mono`} />
+            <input id="p-compare" dir="ltr" inputMode="numeric" value={compareText} onChange={(e) => setCompareText(e.target.value)} className={`${inputClass} font-mono`} />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -125,6 +144,7 @@ function ProductModal({ product, onClose, onSaved }: {
 /** Catalog management. Deleting is safe for history: orders keep a copy of title and price. */
 export default function ProductsTab({ onChanged }: { onChanged: () => void }) {
   const [products, setProducts] = useState<ApiProduct[]>();
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState<string>();
   const [editing, setEditing] = useState<ApiProduct | null | undefined>(undefined); // null = new
   const [search, setSearch] = useState('');
@@ -134,7 +154,7 @@ export default function ProductsTab({ onChanged }: { onChanged: () => void }) {
     let alive = true;
     setError(undefined);
     listProducts({ limit: 100 })
-      .then((page) => { if (alive) setProducts(page.items); })
+      .then((page) => { if (alive) { setProducts(page.items); setTotal(page.total); } })
       .catch((err) => { if (alive) setError(errorText(err)); });
     return () => { alive = false; };
   }, [tick]);
@@ -165,6 +185,9 @@ export default function ProductsTab({ onChanged }: { onChanged: () => void }) {
         <button type="button" onClick={() => setEditing(null)} className={`${buttonClass} shrink-0`}><Plus size={16} aria-hidden="true" /> منتج جديد</button>
       </div>
       <ErrorBox message={error} onRetry={() => setTick((t) => t + 1)} />
+      {products && total > products.length && (
+        <p role="status" className="text-xs text-amber-700 font-semibold">يعرض أول {products.length} منتجاً من {total}. استخدم البحث في واجهة API لباقي المنتجات.</p>
+      )}
       {!products ? (!error && <Spinner />) : (
         <ul className="grid sm:grid-cols-2 gap-3" aria-label="المنتجات">
           {shown.map((p) => (

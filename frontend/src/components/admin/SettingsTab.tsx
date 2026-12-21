@@ -9,13 +9,15 @@ export default function SettingsTab({ shop, onSaved }: { shop: ApiShop; onSaved:
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [noChanges, setNoChanges] = useState(false);
   const set = <K extends keyof ApiShop>(k: K, v: ApiShop[K]) => { setSaved(false); setForm((f) => ({ ...f, [k]: v })); };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const changes: Partial<ApiShop> = {};
     for (const k of Object.keys(form) as (keyof ApiShop)[]) if (form[k] !== shop[k]) (changes as Record<string, unknown>)[k] = form[k];
-    if (!Object.keys(changes).length) return;
+    if (!Object.keys(changes).length) { setError(undefined); setSaved(false); setNoChanges(true); return; }
+    setNoChanges(false);
     setBusy(true);
     setError(undefined);
     try {
@@ -35,6 +37,7 @@ export default function SettingsTab({ shop, onSaved }: { shop: ApiShop; onSaved:
       <form onSubmit={submit} className="space-y-4">
         <ErrorBox message={error} />
         {saved && <p role="status" className="text-sm font-bold text-emerald-600">تم حفظ الإعدادات</p>}
+        {noChanges && <p role="status" className="text-sm text-slate-500">لا توجد تغييرات للحفظ</p>}
         <div className="space-y-1">
           <label htmlFor="s-name" className="text-xs font-bold text-slate-700">اسم المتجر</label>
           <input id="s-name" required minLength={2} value={form.storeName} onChange={(e) => set('storeName', e.target.value)} className={inputClass} />

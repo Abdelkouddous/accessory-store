@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { listOrders, setOrderStatus } from '../../api/endpoints';
 import { ApiError } from '../../api/errors';
 import { NEXT_STATUSES, STATUS_LABELS } from '../../api/orderStatus';
@@ -25,7 +25,9 @@ export default function OrdersTab({ onChanged }: { onChanged: () => void }) {
   const [orders, setOrders] = useState<ApiOrder[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<string>();          // loading the list
+  const [actionError, setActionError] = useState<string>(); // a status change (not cleared by reloads)
+  const queryId = useRef(0); // bumps when the query changes, so stale 'load more' pages are dropped
   const [busyId, setBusyId] = useState<string>();
   const [reloadTick, setReloadTick] = useState(0);
 
@@ -37,6 +39,7 @@ export default function OrdersTab({ onChanged }: { onChanged: () => void }) {
 
   useEffect(() => {
     let alive = true;
+    queryId.current++;
     setLoading(true);
     setError(undefined);
     listOrders({ status: status === 'all' ? undefined : status, q: q || undefined, limit: PAGE, offset: 0 })
@@ -47,29 +50,38 @@ export default function OrdersTab({ onChanged }: { onChanged: () => void }) {
   }, [status, q, reloadTick]);
 
   const loadMore = async () => {
+    const id = queryId.current;
     setLoading(true);
     try {
       const page = await listOrders({ status: status === 'all' ? undefined : status, q: q || undefined, limit: PAGE, offset: orders.length });
-      setOrders((prev) => [...prev, ...page.items]);
+      if (id !== queryId.current) return; // filter/search changed meanwhile
+      // Offsets shift when orders arrive or change status: drop rows we already show.
+      setOrders((prev) => {
+        const seen = new Set(prev.map((o) => o.id));
+        return [...prev, ...page.items.filter((o) => !seen.has(o.id))];
+      });
       setTotal(page.total);
     } catch (err) {
-      setError(errorText(err));
+      if (id === queryId.current) setError(errorText(err));
     } finally {
-      setLoading(false);
+      if (id === queryId.current) setLoading(false);
     }
   };
 
   const changeStatus = async (order: ApiOrder, next: OrderStatus) => {
     if (next === 'cancelled' && !window.confirm(`إلغاء الطلب ${order.number}؟ لا يمكن التراجع عن الإلغاء.`)) return;
     setBusyId(order.id);
-    setError(undefined);
+    setActionError(undefined);
     try {
       const updated = await setOrderStatus(order.id, next);
       setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
       onChanged();
     } catch (err) {
-      setError(errorText(err));
-      if (err instanceof ApiError && err.status === 409) setReloadTick((t) => t + 1); // someone else changed it
+      setActionError(errorText(err));
+      if (err instanceof ApiError && err.status === 409) { // someone else changed it: show the truth
+        setReloadTick((t) => t + 1);
+        onChanged();
+      }
     } finally {
       setBusyId(undefined);
     }
@@ -91,11 +103,12 @@ export default function OrdersTab({ onChanged }: { onChanged: () => void }) {
         </select>
       </div>
 
+      <ErrorBox message={actionError} />
       <ErrorBox message={error} onRetry={() => setReloadTick((t) => t + 1)} />
       {loading && orders.length === 0 ? <Spinner /> : orders.length === 0 ? (
         <Card className="p-8 text-center text-sm text-slate-500">لا توجد طلبات</Card>
       ) : (
-        <ul className="space-y-3" aria-label="الطلبات">
+        <ul className={`space-y-3 ${loading ? 'opacity-60' : ''}`} aria-label="الطلبات" aria-busy={loading}>
           {orders.map((o) => (
             <li key={o.id}>
               <Card className="p-4 space-y-3">
