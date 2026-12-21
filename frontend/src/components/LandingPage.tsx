@@ -5,8 +5,8 @@ import {
   Check, ChevronRight, X, Sparkles, ShoppingCart, AlertCircle, Eye
 } from 'lucide-react';
 import { placeOrder } from '../api/endpoints';
-import { ApiError } from '../api/errors';
-import { formatDzd, groupDigits } from '../api/format';
+import { ApiError, MESSAGES } from '../api/errors';
+import { formatDzd } from '../api/format';
 import type { ApiOrder, ApiProduct, ApiShop, ApiWilaya } from '../api/types';
 
 type Product = ApiProduct;
@@ -27,6 +27,8 @@ interface LandingPageProps {
   config: ApiShop;
   wilayas: ApiWilaya[];
   onGoToAdmin: () => void;
+  /** Reload products/fees/settings from the API (after a stale-catalog error). */
+  onReload?: () => void;
 }
 
 export default function LandingPage({
@@ -34,6 +36,7 @@ export default function LandingPage({
   config,
   wilayas,
   onGoToAdmin,
+  onReload,
 }: LandingPageProps) {
   // Ordering mode comes from the shop settings (ADR-0003 §5).
   const whatsAppOnly = !config.allowDashboardOrder && config.allowWhatsAppOrder;
@@ -99,15 +102,18 @@ export default function LandingPage({
     setFormError('');
   };
 
-  const whatsAppUrl = (text: string) => {
-    const phone = config.whatsappNumber.replace(/[^\d]/g, '');
-    return `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`;
-  };
+  const waDigits = config.whatsappNumber.replace(/[^\d]/g, '');
+  const whatsAppUrl = (text: string) =>
+    `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodeURIComponent(text)}`;
 
   // Submit order handler
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting || !cart || !selectedWilaya) return;
+    if (submitting || !cart) return;
+    if (!selectedWilaya) {
+      setFormError('التوصيل غير متاح حالياً، تواصل معنا عبر واتساب');
+      return;
+    }
 
     if (!customerName.trim()) {
       setFormError('الرجاء إدخال الاسم الكامل');
@@ -159,6 +165,8 @@ export default function LandingPage({
       setOrderNotes('');
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'حدث خطأ غير متوقع، أعد المحاولة');
+      // Out of stock or deleted product: refresh the catalog so it stops showing as buyable.
+      if (err instanceof ApiError && (err.status === 409 || err.message === MESSAGES.productGone)) onReload?.();
     } finally {
       setSubmitting(false);
     }
@@ -212,7 +220,7 @@ export default function LandingPage({
 
           <div className="flex items-center gap-3">
             <a 
-              href={`https://wa.me/${config.whatsappNumber}`}
+              href={`https://wa.me/${waDigits}`}
               target="_blank"
               rel="noreferrer" 
               className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-indigo-600 bg-indigo-50 px-3.5 py-2 rounded-xl hover:bg-indigo-100 transition-all border border-indigo-100"
@@ -504,15 +512,9 @@ export default function LandingPage({
                   {/* Pricing and Button */}
                   <div className="space-y-3 pt-3 border-t border-slate-50">
                     <div className="flex items-baseline justify-between">
-                      <div className="flex items-baseline gap-1">
-                        <span dir="ltr" className="text-lg sm:text-xl font-black text-slate-900 font-mono">{groupDigits(product.price)}</span>
-                        <span className="text-xs font-semibold text-slate-500">دج</span>
-                      </div>
+                      <span dir="ltr" className="text-lg sm:text-xl font-black text-slate-900 font-mono">{formatDzd(product.price)}</span>
                       {hasDiscount && (
-                        <div className="flex items-baseline gap-0.5 line-through text-slate-400 text-xs sm:text-sm font-mono">
-                          <span dir="ltr">{groupDigits(product.comparePrice!)}</span>
-                          <span className="text-[10px]">دج</span>
-                        </div>
+                        <span dir="ltr" className="line-through text-slate-400 text-xs sm:text-sm font-mono">{formatDzd(product.comparePrice!)}</span>
                       )}
                     </div>
 
@@ -724,7 +726,7 @@ export default function LandingPage({
                   <button
                     onClick={() => handleBuyNow(selectedProduct)}
                     disabled={!selectedProduct.inStock || orderingClosed}
-                    className="flex-1 py-4.5 bg-indigo-600 hover:bg-indigo-700 active:translate-y-0 text-white rounded-2xl font-sans font-extrabold text-sm sm:text-base shadow-lg shadow-indigo-600/10 hover:shadow-xl transition-all hover:-translate-y-0.5 flex items-center justify-center gap-2"
+                    className="flex-1 py-4.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:translate-y-0 active:translate-y-0 text-white rounded-2xl font-sans font-extrabold text-sm sm:text-base shadow-lg shadow-indigo-600/10 hover:shadow-xl transition-all hover:-translate-y-0.5 flex items-center justify-center gap-2"
                   >
                     <ShoppingCart size={18} />
                     <span>اطلب الآن ودفع عند الاستلام</span>
@@ -804,7 +806,7 @@ export default function LandingPage({
 
                 {/* Validation Error Alert */}
                 {formError && (
-                  <div className="p-3 bg-rose-50 border border-rose-100 rounded-xl text-rose-700 text-xs sm:text-sm font-semibold flex items-center gap-2">
+                  <div role="alert" className="p-3 bg-rose-50 border border-rose-100 rounded-xl text-rose-700 text-xs sm:text-sm font-semibold flex items-center gap-2">
                     <AlertCircle size={16} />
                     <span>{formError}</span>
                   </div>
@@ -814,8 +816,8 @@ export default function LandingPage({
                 <div className="space-y-4">
                   {/* Name */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">الاسم الكامل (الإسم واللقب) <span className="text-rose-500">*</span></label>
-                    <input 
+                    <label htmlFor="co-name" className="text-xs font-bold text-slate-700">الاسم الكامل (الإسم واللقب) <span className="text-rose-500">*</span></label>
+                    <input id="co-name" 
                       type="text" 
                       required
                       placeholder="مثال: أحمد بوعمامة"
@@ -830,8 +832,8 @@ export default function LandingPage({
 
                   {/* Phone */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">رقم الهاتف <span className="text-rose-500">*</span></label>
-                    <input 
+                    <label htmlFor="co-phone" className="text-xs font-bold text-slate-700">رقم الهاتف <span className="text-rose-500">*</span></label>
+                    <input id="co-phone" 
                       type="tel" 
                       required
                       placeholder="مثال: 0550123456"
@@ -848,8 +850,8 @@ export default function LandingPage({
                   {/* Wilaya Selection */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700">الولاية <span className="text-rose-500">*</span></label>
-                      <select 
+                      <label htmlFor="co-wilaya" className="text-xs font-bold text-slate-700">الولاية <span className="text-rose-500">*</span></label>
+                      <select id="co-wilaya" 
                         value={selectedWilayaCode}
                         onChange={(e) => setSelectedWilayaCode(Number(e.target.value))}
                         className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-600 outline-none text-xs sm:text-sm bg-white"
@@ -864,8 +866,8 @@ export default function LandingPage({
 
                     {/* Commune */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700">البلدية <span className="text-rose-500">*</span></label>
-                      <input 
+                      <label htmlFor="co-commune" className="text-xs font-bold text-slate-700">البلدية <span className="text-rose-500">*</span></label>
+                      <input id="co-commune" 
                         type="text" 
                         required
                         placeholder="أدخل اسم البلدية"
@@ -921,8 +923,8 @@ export default function LandingPage({
 
                   {/* Notes */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">ملاحظات الطلب (نوع هاتفك بدقة أو لون الغطاء)</label>
-                    <textarea 
+                    <label htmlFor="co-notes" className="text-xs font-bold text-slate-700">ملاحظات الطلب (نوع هاتفك بدقة أو لون الغطاء)</label>
+                    <textarea id="co-notes" 
                       placeholder="مثال: هاتف iPhone 13 Pro Max باللون الأزرق"
                       rows={2}
                       value={orderNotes}

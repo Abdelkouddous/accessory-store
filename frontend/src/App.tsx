@@ -49,6 +49,7 @@ export default function App() {
       config={store.data.shop}
       wilayas={store.data.wilayas}
       onGoToAdmin={goToAdmin}
+      onReload={store.reload}
     />
   );
 }

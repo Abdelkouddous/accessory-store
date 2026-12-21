@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, MESSAGES } from '../../api/errors';
@@ -19,8 +19,9 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); openSpy.mockRestore(); });
 
-function renderStore(config = shop(), products = [product, soldOut]) {
-  render(<LandingPage products={products} config={config} wilayas={wilayas} onGoToAdmin={() => undefined} />);
+function renderStore(config = shop(), products = [product, soldOut], onReload = vi.fn()) {
+  render(<LandingPage products={products} config={config} wilayas={wilayas} onGoToAdmin={() => undefined} onReload={onReload} />);
+  return { onReload };
 }
 
 async function openCheckout(user: ReturnType<typeof userEvent.setup>) {
@@ -30,11 +31,9 @@ async function openCheckout(user: ReturnType<typeof userEvent.setup>) {
 }
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, form: HTMLElement, phone = '0550 12 34 56') {
-  const inputs = within(form).getAllByRole('textbox');
-  // name, phone, commune are the first text inputs of the form (notes is the textarea at the end)
-  await user.type(inputs[0], 'Yacine Benmeradi');
-  await user.type(inputs[1], phone);
-  await user.type(inputs[2], 'Sidi Mhamed');
+  await user.type(within(form).getByLabelText(/الاسم الكامل/), 'Yacine Benmeradi');
+  await user.type(within(form).getByLabelText(/رقم الهاتف/), phone);
+  await user.type(within(form).getByLabelText(/البلدية/), 'Sidi Mhamed');
 }
 
 describe('normalizePhone (mirrors the API rule)', () => {
@@ -81,15 +80,22 @@ describe('LandingPage checkout', () => {
     expect(within(form).getByText(/رقم الهاتف غير صحيح/)).toBeTruthy();
   });
 
-  it('shows the Arabic API error and keeps the form open', async () => {
+  it.each([
+    ['out of stock (409)', new ApiError(409, MESSAGES.outOfStock), true],
+    ['deleted product (422)', new ApiError(422, MESSAGES.productGone, 'items'), true],
+    ['ordering closed (403)', new ApiError(403, MESSAGES.orderingClosed), false],
+    ['bad phone (422)', new ApiError(422, 'رقم الهاتف غير صحيح (مثال: 0550 12 34 56)', 'customer_phone'), false],
+    ['no answer (order may exist)', new ApiError(0, MESSAGES.orderMaybeSent), false],
+  ])('%s: announces the Arabic error, keeps the form, reloads the catalog only when it is stale', async (_, error, reloads) => {
     const user = userEvent.setup();
-    placeOrderMock.mockRejectedValue(new ApiError(409, MESSAGES.outOfStock));
-    renderStore();
+    placeOrderMock.mockRejectedValue(error);
+    const { onReload } = renderStore();
     const form = await openCheckout(user);
     await fillForm(user, form);
     await user.click(within(form).getByRole('button', { name: 'تأكيد إرسال الطلب' }));
-    expect(await within(form).findByText(MESSAGES.outOfStock)).toBeTruthy();
+    expect((await within(form).findByRole('alert')).textContent).toBe(error.message);
     expect(screen.queryByTestId('order-number')).toBeNull();
+    expect(onReload).toHaveBeenCalledTimes(reloads ? 1 : 0);
   });
 
   it('cannot submit twice while an order is in flight', async () => {
@@ -103,6 +109,8 @@ describe('LandingPage checkout', () => {
     await user.click(submit);
     expect((within(form).getByRole('button', { name: /جارٍ إرسال الطلب/ }) as HTMLButtonElement).disabled).toBe(true);
     await user.click(within(form).getByRole('button', { name: /جارٍ إرسال الطلب/ }));
+    fireEvent.submit(form); // bypasses the disabled button: the in-flight guard must still hold
+    fireEvent.submit(form);
     expect(placeOrderMock).toHaveBeenCalledTimes(1);
     resolve(serverOrder());
     expect(await screen.findByTestId('order-number')).toBeTruthy();
@@ -148,5 +156,23 @@ describe('LandingPage checkout', () => {
     const text = decodeURIComponent(String(openSpy.mock.calls[0][0]));
     expect(text).toContain('ORD-261221-EYHVS');
     expect(text).toContain(dzd('2 750'));
+  });
+
+  it('confirmation has no WhatsApp button when the shop disabled WhatsApp', async () => {
+    const user = userEvent.setup();
+    placeOrderMock.mockResolvedValue(serverOrder());
+    renderStore(shop({ allowWhatsAppOrder: false }));
+    const form = await openCheckout(user);
+    await fillForm(user, form);
+    await user.click(within(form).getByRole('button', { name: 'تأكيد إرسال الطلب' }));
+    expect(await screen.findByTestId('order-number')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /واتساب/ })).toBeNull();
+  });
+
+  it('header WhatsApp link uses digits only', () => {
+    renderStore();
+    const links = screen.getAllByRole('link').map((a) => a.getAttribute('href') ?? '').filter((h) => h.includes('wa.me'));
+    expect(links.length).toBeGreaterThan(0);
+    for (const href of links) expect(href).toBe('https://wa.me/213550123456');
   });
 });
