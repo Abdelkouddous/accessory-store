@@ -1,0 +1,57 @@
+# CLAUDE.md — Accessory Store API
+
+FastAPI + PostgreSQL backend for an Algerian phone-accessories shop (cash on delivery, 58 wilayas).
+The React storefront lives in a separate repo (`Phone-Accessories-Store-and-Dashboard`) and does not call this API yet.
+
+## Stack
+Python 3.13 · FastAPI · SQLAlchemy 2 (sync, psycopg 3) · Alembic · Pydantic v2 · PostgreSQL 16 · PyJWT + bcrypt · Scalar docs at `/docs`.
+
+## Commands
+```bash
+make install          # .venv + dev deps
+make db               # Postgres in Docker (:5432)
+make migrate seed     # alembic upgrade head + seed (with demo orders)
+make run              # http://localhost:8000/docs
+make test             # pytest on a real Postgres test DB (needs `make db`)
+.venv/bin/alembic revision --autogenerate -m "..."   # after any model change, then READ the file
+.venv/bin/python scripts/export_openapi.py           # refresh docs/openapi.json after any API change
+```
+
+## Layout (modular monolith)
+`app/modules/<module>/{models,schemas,router,service}.py` for catalog, shipping, orders, shop, auth.
+`app/core/` has settings, DB session and security. `app/models.py` imports every model (needed by Alembic).
+Modules use other modules only through their `models` or `service`, never through another module's `router`.
+
+## Non-negotiable business rules
+1. **Prices come from the database, never from the client.** Orders accept product ids + quantities only; unit price comes from `products`, fee from `wilayas`. Keep the `total_amount = subtotal + shipping_fee` DB constraint.
+2. **Order lines are snapshots** (title, unit_price, image). Never join back to `products` to show an old order.
+3. **Status flow** is `ALLOWED_TRANSITIONS` in `orders/service.py`: pending → shipped → completed; pending|shipped → cancelled. Change it only through an ADR.
+4. **Money is whole DZD in `int`.** No floats.
+5. **Every `/api/v1/admin/*` route depends on `AdminDep`.** Public routes never return customer phone/address except `POST /orders` to the person who placed it.
+6. **Validate before mutating**: a rejected request must leave nothing half-applied in the session.
+7. **Schema changes only through Alembic.** Every model change ships with a migration that also downgrades; `alembic check` must report no drift.
+
+## Conventions
+- Pydantic schemas: `XCreate` / `XUpdate` (all optional, `exclude_unset`) / `XOut` (`from_attributes`). Responses always use `response_model`.
+- Errors: `HTTPException` with 404 missing, 409 conflict/state, 422 validation, 401 auth, 403 closed. Same message for "wrong id" and "wrong owner" cases.
+- Tests: `tests/`, real Postgres, `client` / `admin_headers` / `order_payload` fixtures, one rolled-back transaction per test. New endpoint ⇒ happy path + each error code + auth test.
+- Commits: Conventional Commits (`feat(orders): ...`), small and focused. Work on a branch; `main` is protected by review.
+- Architecture decisions go in `docs/adr/NNNN-title.md` (template `0000`).
+
+## Never
+- Commit `.env*` (except `.env.example`), real secrets, or customer data.
+- Weaken a test or a DB constraint to make something pass.
+- Push, deploy or change GitHub/Render settings without the user asking.
+- Edit an applied migration; add a new one.
+
+## Agents (`.claude/agents/`)
+| Agent | Use it for | Can edit |
+|---|---|---|
+| `software-architect` | Design before building a feature; writes an ADR | `docs/adr/` only |
+| `code-reviewer` | Review a diff against the rules above | nothing |
+| `test-writer` | Add or extend pytest coverage | `tests/` only |
+| `migration-guard` | After model or migration changes | nothing (uses a scratch DB) |
+| `api-contract-keeper` | After API changes; keeps `docs/openapi.json` and frontend types in sync | `docs/openapi.json` via script |
+
+Typical flow for a feature: **architect → (implement) → test-writer → migration-guard (if models changed) → api-contract-keeper (if API changed) → code-reviewer.**
+A Stop hook (`.claude/hooks/verify.sh`) runs the test suite when app, migration or test files changed and blocks finishing while it fails.
