@@ -11,11 +11,12 @@ npm ci                 # install exactly what package-lock.json says
 npm run dev            # http://localhost:3000 (expects the API at VITE_API_URL, default http://localhost:8000)
 npm run gen:api        # regenerate src/api/schema.d.ts after docs/openapi.json changes (commit it)
 npm run lint           # TypeScript type check
-npm test               # Vitest unit tests
+npm test               # Vitest unit + component tests
+npm run e2e            # Playwright smoke test (needs `docker compose up` from the repo root; places a real order)
 npm run build
 ```
 
-The typed API client lives in `src/api/` (see ADR-0003). It isn't wired into the screens yet.
+The storefront loads everything from the API through `src/api/` (see ADR-0003): products, wilaya fees and shop settings, and orders go to `POST /orders`. The admin dashboard moves to the API in the next step.
 
 ---
 
