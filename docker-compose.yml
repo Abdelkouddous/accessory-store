@@ -1,4 +1,5 @@
-# Local stack: Postgres + API.  docker compose up --build  →  http://localhost:8000/docs
+# Local stack: Postgres + API + storefront.  docker compose up --build
+#   API docs → http://localhost:8000/docs    Storefront → http://localhost:3000
 services:
   db:
     image: postgres:16-alpine
@@ -29,8 +30,24 @@ services:
       DATABASE_URL: postgresql+psycopg://accessory:accessory@db:5432/accessory_store
       PORT: 8000
       SEED_DEMO_ORDERS: "true"
+      CORS_ORIGINS: http://localhost:3000
     ports:
       - "${API_HOST_PORT:-8000}:8000"
+
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules   # keep container deps separate from the host's
+    environment:
+      # The browser calls the API directly, so this is the host URL, not http://api:8000.
+      VITE_API_URL: http://localhost:${API_HOST_PORT:-8000}
+    ports:
+      - "${WEB_HOST_PORT:-3000}:3000"
+    depends_on:
+      - api
 
 volumes:
   pgdata:

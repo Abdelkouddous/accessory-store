@@ -34,3 +34,19 @@ jobs:
       - run: alembic check  # fails if models and migrations drift apart
       - run: pytest -q
       - run: docker build -t accessory-store-api .
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint   # tsc --noEmit
+      - run: npm run build
