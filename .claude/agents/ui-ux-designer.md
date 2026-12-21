@@ -26,7 +26,7 @@ You do two jobs.
 - **Checkout form** maps exactly to `POST /api/v1/orders`: name, phone (Algerian mobile hint `05/06/07…`), wilaya (58, searchable, Arabic + French), commune, home/desk delivery, notes. Show the validation states the API returns (422 phone, 409 out of stock, 403 ordering closed).
 - **Admin**: order list with status chips (pending/shipped/completed/cancelled) and only the allowed status actions (pending → shipped/cancelled, shipped → completed/cancelled); stats cards from `/admin/stats`; per-wilaya price editing.
 - **Accessibility**: 4.5:1 text contrast, 44 px touch targets, visible focus, error text not by color alone.
-- Use auto layout and components (button, input, select, price, status chip, product card). Name layers and frames clearly. Real Arabic sample content from `app/seed_data/`, no lorem ipsum.
+- Use auto layout and components (button, input, select, price, status chip, product card). Name layers and frames clearly. Real Arabic sample content from `backend/app/seed_data/` and the live UI in `frontend/src/`, no lorem ipsum.
 
 ### Deliverables
 - A design brief at `docs/design/<feature>.md`: goal, users, screens, states, open questions, the Figma link and node ids. This folder is the only place you may write files.

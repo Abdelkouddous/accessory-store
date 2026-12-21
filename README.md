@@ -1,123 +1,49 @@
-# Accessory Store API
+# Accessory Store
 
-FastAPI + PostgreSQL backend for the **Phone Accessories Store & Dashboard** (an Algerian phone-accessories shop with cash-on-delivery orders). It replaces the storefront's `localStorage` data and its browser-side PIN with a real API: catalog, delivery prices for the **58 wilayas**, orders, and an admin API secured with JWT. Interactive docs are served by **Scalar**.
+An Algerian phone-accessories shop with cash-on-delivery: a React storefront and admin dashboard (Arabic, right-to-left) and a FastAPI + PostgreSQL API with delivery pricing for all 58 wilayas.
 
-![Scalar API reference](docs/scalar-overview.png)
-
-## What it does
-
-| Area | Public | Admin (Bearer token) |
+| Folder | What | Details |
 |---|---|---|
-| Catalog | List/search/filter products, get by id or slug, categories | Create, update, delete products |
-| Shipping | 58 wilayas with home/desk prices, fee quote | Change prices, turn delivery on/off per wilaya |
-| Orders | Place a cash-on-delivery order, track it with number + phone | List/search/filter, view, change status, dashboard stats |
-| Shop | Store name, WhatsApp number, currency, ordering switches | Update settings |
+| [`backend/`](backend/) | FastAPI API, PostgreSQL, Alembic, pytest, Scalar docs at `/docs` | [backend/README.md](backend/README.md) |
+| [`frontend/`](frontend/) | Vite + React 19 + TypeScript + Tailwind storefront and admin dashboard | [frontend/README.md](frontend/README.md) |
+| [`docs/`](docs/) | ADRs, the shared API contract (`openapi.json`), design briefs, portfolio material | [docs/adr/](docs/adr/) |
 
-**Business rules enforced by the server**
-- **Prices are never trusted from the client.** An order sends product ids and quantities; unit prices come from the catalog and the delivery fee from the wilaya table. `total = subtotal + shipping_fee` is also a database constraint.
-- **Order lines are snapshots.** Title, unit price and image are copied into the order, so editing or deleting a product never changes past orders.
-- **Status flow:** `pending → shipped → completed`, and `pending | shipped → cancelled`. Completed and cancelled are final; anything else returns `409`.
-- **Algerian mobile numbers** (`05/06/07…`) are normalised: `+213 550 12 34 56`, `00213…` and `0550-12-34-56` all become `0550123456`.
-- **Tracking needs the order number and the phone number**, and returns the same `404` for either mistake so orders can't be enumerated.
-- Out-of-stock products, unavailable wilayas and "online ordering closed" are rejected with clear errors.
+> **Status:** the storefront still keeps its data in `localStorage` and uses a PIN for the admin. Connecting it to the API (and replacing the PIN with a real login) is the next step. See [ADR-0002](docs/adr/0002-monorepo-layout.md).
 
 ## Quick start
 
-### Docker (API + Postgres)
+Everything in Docker:
 
 ```bash
 docker compose up --build
 ```
 
+- Storefront: http://localhost:3000
 - API reference (Scalar): http://localhost:8000/docs
-- Health: http://localhost:8000/health
-- On start the container runs migrations, seeds the 58 wilayas, the shop settings, 4 products and the admin account, plus 4 demo orders.
+- Demo admin for the API (local only): `admin@example.com` / `change-me-please`
 
-**Demo admin (local only):** `admin@example.com` / `change-me-please`. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` to change them.
-
-### Local Python
+Without Docker for the apps (Postgres still runs in Docker):
 
 ```bash
-make install            # venv + dependencies
-make db                 # Postgres in Docker on :5432
-cp .env.example .env
-make migrate seed       # schema + reference data + demo orders
-make run                # http://localhost:8000/docs
+make install      # backend venv + frontend packages
+make db migrate seed
+make run          # API on :8000
+make web          # storefront on :3000 (another terminal)
 ```
 
-## Testing with Scalar
-
-1. Open `/docs`. Public endpoints can be called straight away with **Test Request**.
-2. Run **Auth → Admin login** with the demo credentials and copy `access_token`.
-3. In **Authentication**, choose *Bearer* and paste the token. With `persist_auth`, it's remembered while you test.
-4. Try **Orders → Place an order**: send a `price` or `total_amount` field and see that it's ignored.
-
-## Automated tests
+## Checks
 
 ```bash
-make db && make test    # 48 tests against a real Postgres database
+make test         # backend: pytest on real Postgres (51 tests), contract + migration-drift checks
+make web-check    # frontend: TypeScript type check + production build
 ```
 
-- The test database (`accessory_store_test`) is created automatically, migrated **down and up** with Alembic, and every test runs inside a transaction that is rolled back.
-- Covered: pricing, duplicate-line merging, phone formats, validation errors, stock, wilaya availability, tracking, JWT (missing, invalid, expired), product CRUD, status transitions, search and filters, stats, history after product deletion.
-- CI (`.github/workflows/ci.yml`) runs `alembic check` (models vs migrations), the tests and a Docker build on every push and PR.
+CI (`.github/workflows/ci.yml`) runs both as separate jobs, `backend` and `frontend`, on every push and pull request.
 
-## Architecture
+## Deploy
 
-```mermaid
-flowchart LR
-  Store["Storefront & admin dashboard<br/>(React, separate repo)"] -- "HTTPS JSON /api/v1" --> API
-  subgraph API["FastAPI app (modular monolith)"]
-    direction TB
-    C[catalog] --- S[shipping]
-    O[orders<br/>pricing + status rules] --- SH[shop settings]
-    A[auth<br/>JWT, bcrypt]
-  end
-  API -- "SQLAlchemy 2 + Alembic" --> DB[(PostgreSQL 16)]
-  Dev((Developer / tester)) -- "/docs" --> Scalar[Scalar API reference] --> API
-```
-
-```
-app/
-├── main.py              # app, CORS, routers, /health, Scalar at /docs
-├── core/                # settings, DB session, password + JWT helpers
-├── modules/
-│   ├── catalog/         # products
-│   ├── shipping/        # wilayas + delivery fees
-│   ├── orders/          # order model, pricing + status rules (service.py)
-│   ├── shop/            # store settings (single row)
-│   └── auth/            # admin users, login, require_admin dependency
-├── seed.py              # idempotent seed (python -m app.seed [--demo])
-└── seed_data/           # products + wilayas exported from the storefront
-alembic/                 # migrations
-tests/                   # pytest suite (real Postgres)
-```
-
-Each module owns its models, schemas and routes. Modules talk to each other only through their models and services, so one can later be split out if needed.
-
-## Configuration
-
-| Variable | Default | Notes |
-|---|---|---|
-| `DATABASE_URL` | local Postgres | `postgres://` and `postgresql://` are accepted too |
-| `JWT_SECRET` | dev value | ≥ 32 characters; **required in production** |
-| `JWT_EXPIRE_MINUTES` | `720` | Admin token lifetime |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | demo values | First admin, created by the seed; password **required in production** |
-| `CORS_ORIGINS` | `http://localhost:3000` | Storefront origin(s), comma-separated |
-| `ENVIRONMENT` | `development` | `production` refuses to start with default secrets |
-| `SEED_DEMO_ORDERS` | `false` (`true` in Compose) | Docker only: create demo orders on start |
-
-## Deploy to Render
-
-`render.yaml` creates a Postgres database and a Docker web service with `/health` as the health check and a generated `JWT_SECRET`. In Render: **New → Blueprint**, pick the repo, then set `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `CORS_ORIGINS` when asked. On the free plan the service sleeps when idle, and free databases are time-limited.
+`render.yaml` creates a Postgres database, the API as a Docker web service, and the storefront as a static site. After the first deploy, set `CORS_ORIGINS` on the API to the storefront URL and `VITE_API_URL` on the storefront to the API URL. `VITE_API_URL` is baked in at build time, so trigger a manual deploy of `accessory-store-web` after setting it.
 
 ## Working with Claude Code
 
-`CLAUDE.md` holds the project rules. `.claude/agents/` has five subagents: software architect, code reviewer, test writer, migration guard and API contract keeper. `.claude/settings.json` adds guarded permissions and a Stop hook that runs the tests before Claude finishes a change. Decisions are recorded in `docs/adr/`. The API contract is committed as `docs/openapi.json` and checked by `tests/test_contract.py`.
-
-## Not done yet
-
-- The storefront still reads `localStorage`; wiring it to this API is the next step.
-- No rate limiting on `POST /orders` (add at the proxy or with a middleware before going public).
-- No image upload: products store image URLs.
-- Single admin role; no customer accounts (cash-on-delivery shops usually don't need them).
+`CLAUDE.md` holds the rules for both apps, and `.claude/agents/` has six agents (architect, reviewer, test writer, migration guard, API contract keeper, UI/UX designer). Decisions are recorded in [`docs/adr/`](docs/adr/).

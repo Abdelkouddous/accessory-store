@@ -1,18 +1,24 @@
-.PHONY: install db migrate seed run test up down
+# Accessory Store monorepo. Backend targets delegate to backend/Makefile; frontend uses npm.
+.PHONY: install db migrate seed run test web web-install web-check up down
 
-install:   ## create venv and install dev dependencies
-	python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-db:        ## start only Postgres
-	docker compose up -d db
-migrate:   ## apply migrations
-	.venv/bin/alembic upgrade head
-seed:      ## reference data + demo orders
-	.venv/bin/python -m app.seed --demo
-run:       ## dev server with reload → http://localhost:8000/docs
-	.venv/bin/uvicorn app.main:app --reload --port 8000
-test:      ## run the test suite (needs Postgres)
-	.venv/bin/pytest -q
-up:        ## full stack in Docker
+install:      ## backend venv + frontend node_modules
+	$(MAKE) -C backend install
+	npm --prefix frontend ci
+db:           ## Postgres only (Docker)
+	$(MAKE) -C backend db
+migrate:      ## alembic upgrade head
+	$(MAKE) -C backend migrate
+seed:         ## reference data + demo orders
+	$(MAKE) -C backend seed
+run:          ## API with reload → http://localhost:8000/docs
+	$(MAKE) -C backend run
+test:         ## backend tests (needs `make db`)
+	$(MAKE) -C backend test
+web:          ## storefront dev server → http://localhost:3000
+	npm --prefix frontend run dev
+web-check:    ## storefront type check + production build
+	npm --prefix frontend run lint && npm --prefix frontend run build
+up:           ## everything in Docker: db + api + web
 	docker compose up --build
 down:
 	docker compose down

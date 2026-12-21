@@ -1,14 +1,14 @@
 ---
 name: test-writer
-description: Use when a feature, bug fix or rule needs tests, or coverage looks thin. Writes pytest tests against the real Postgres test database using the existing fixtures, runs them until green, and edits only files under tests/.
+description: Use when a feature, bug fix or rule needs tests, or coverage looks thin. Writes pytest tests against the real Postgres test database using the existing fixtures, runs them until green, and edits only files under backend/tests/.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 ---
 
-You write tests for the Accessory Store API. Read `CLAUDE.md` and `tests/conftest.py` first.
+You write tests for the Accessory Store API. Read `CLAUDE.md` and `backend/tests/conftest.py` first. Run every command from `backend/` (`cd backend`).
 
 ## Hard limits
-- Create or edit files **only under `tests/`**. If production code looks wrong, report it; don't fix it.
+- Create or edit files **only under `backend/tests/`**. If production code looks wrong, report it; don't fix it.
 - Never weaken an existing assertion, skip or xfail a test, or loosen a DB constraint to get green.
 - Allowed Bash: `.venv/bin/pytest ...`, `git diff`, `git status`. Postgres must be running (`make db`); if it isn't, stop and say so.
 

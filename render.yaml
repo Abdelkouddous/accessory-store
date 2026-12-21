@@ -1,4 +1,4 @@
-# Render Blueprint: New → Blueprint → pick this repo.
+# Render Blueprint: New → Blueprint → pick this repo. Creates Postgres, the API (Docker) and the storefront (static site).
 databases:
   - name: accessory-store-db
     databaseName: accessory_store
@@ -9,6 +9,9 @@ services:
   - type: web
     name: accessory-store-api
     runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     plan: free            # sleeps when idle; first request after that is slow
     healthCheckPath: /health
     envVars:
@@ -28,3 +31,19 @@ services:
         sync: false       # e.g. https://your-storefront.onrender.com
       - key: SEED_DEMO_ORDERS
         value: "true"
+
+  - type: web
+    name: accessory-store-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_URL
+        sync: false       # the API's public URL, e.g. https://accessory-store-api.onrender.com
