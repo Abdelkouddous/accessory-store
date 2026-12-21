@@ -1,0 +1,30 @@
+# Render Blueprint: New → Blueprint → pick this repo.
+databases:
+  - name: accessory-store-db
+    databaseName: accessory_store
+    user: accessory
+    plan: free            # free Postgres instances are time-limited on Render; check the current terms
+
+services:
+  - type: web
+    name: accessory-store-api
+    runtime: docker
+    plan: free            # sleeps when idle; first request after that is slow
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: accessory-store-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false       # set in the Render dashboard
+      - key: ADMIN_PASSWORD
+        sync: false       # set in the Render dashboard
+      - key: CORS_ORIGINS
+        sync: false       # e.g. https://your-storefront.onrender.com
+      - key: SEED_DEMO_ORDERS
+        value: "true"

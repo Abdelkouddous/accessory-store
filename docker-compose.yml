@@ -1,0 +1,36 @@
+# Local stack: Postgres + API.  docker compose up --build  →  http://localhost:8000/docs
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: accessory
+      POSTGRES_PASSWORD: accessory
+      POSTGRES_DB: accessory_store
+    ports:
+      - "${DB_HOST_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accessory -d accessory_store"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    image: accessory-store-api:local
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://accessory:accessory@db:5432/accessory_store
+      PORT: 8000
+      SEED_DEMO_ORDERS: "true"
+    ports:
+      - "${API_HOST_PORT:-8000}:8000"
+
+volumes:
+  pgdata:
