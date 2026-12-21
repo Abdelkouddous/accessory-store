@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Editor / AI tool leftovers
+.vscode/
+.antigravity/
+metadata.json
