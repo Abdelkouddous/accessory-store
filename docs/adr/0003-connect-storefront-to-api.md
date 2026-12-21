@@ -280,6 +280,12 @@ Each PR leaves `main` working. Branch names follow the PR.
 - **PR B and PR C are deployed together.** No interim "admin via `/docs`" period. B may merge first, but no deploy happens until C is merged.
 - **Admin token lifetime: 8 hours** (`JWT_EXPIRE_MINUTES=480`), changed in PR C together with the login screen.
 
+## Implementation notes (deviations from the plan)
+- **Types:** the camelCase types stay in `frontend/src/api/types.ts`, the single source for the whole app; the old `src/types.ts` was deleted instead of being overwritten (avoids moving every import).
+- **Admin UI:** rebuilt as small components in `frontend/src/components/admin/` (login, stats, orders, products, shipping, settings) rather than edited in the 1,184-line `AdminDashboard.tsx`, because almost every line depended on the old data flow.
+- **Orders timeout:** after review of PR B, `POST /orders` always gets the 70 s timeout, a server idle for over 10 minutes counts as asleep again, and an order with no answer tells the customer it may already be registered (no resubmit).
+- **Type checking:** `@types/react` was missing, so JSX wasn't type-checked; added together with `strictNullChecks` in PR B.
+
 ## Open questions (assumption if unanswered)
 1. *(Answered above: demo data.)* Does the deployed storefront's `localStorage` hold **real** orders or products on the owner's browser? *Assumption: no, it's demo data. If yes, the owner exports it with the current backup button before PR B is deployed, and real orders are re-entered via `/docs`. This ADR doesn't automate any import.*
 2. *(Answered above: deploy B and C together.)* Is the interim admin notice (admin via `/docs`) acceptable between PR B and PR C, or should B and C be deployed together? *Assumption: notice is acceptable. Render deploys stay the owner's call.*

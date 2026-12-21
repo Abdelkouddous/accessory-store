@@ -8,7 +8,7 @@ An Algerian phone-accessories shop with cash-on-delivery: a React storefront and
 | [`frontend/`](frontend/) | Vite + React 19 + TypeScript + Tailwind storefront and admin dashboard | [frontend/README.md](frontend/README.md) |
 | [`docs/`](docs/) | ADRs, the shared API contract (`openapi.json`), design briefs, portfolio material | [docs/adr/](docs/adr/) |
 
-> **Status:** the storefront still keeps its data in `localStorage` and uses a PIN for the admin. Connecting it to the API (and replacing the PIN with a real login) is the next step. See [ADR-0002](docs/adr/0002-monorepo-layout.md).
+> **Status:** the storefront and the admin dashboard (`#admin`) run on the API: real cash-on-delivery orders, server-side prices, admin login with email + password. See [ADR-0003](docs/adr/0003-connect-storefront-to-api.md).
 
 ## Quick start
 

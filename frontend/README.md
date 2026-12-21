@@ -1,6 +1,6 @@
 # Phone Accessories Store & Admin Dashboard (DZ Shop)
 
-> **Now part of the accessory-store monorepo** (`frontend/`). This README still describes the original local-first version; the storefront is being connected to the API in `backend/`. Run it with `npm run dev` here, or `make web` / `docker compose up` from the repo root.
+> **Now part of the accessory-store monorepo** (`frontend/`). The architecture notes below describe the original local-first version; the app now runs on the API in `backend/` (see "Development (monorepo)"). Run it with `npm run dev` here, or `make web` / `docker compose up` from the repo root.
 
 A highly premium, local-first, responsive web application tailored for e-commerce in Algeria. This project integrates a stunning storefront (optimized for local phone accessories sales) with a powerful, real-time administrative dashboard.
 
@@ -16,7 +16,7 @@ npm run e2e            # Playwright smoke test (needs `docker compose up` from t
 npm run build
 ```
 
-The storefront loads everything from the API through `src/api/` (see ADR-0003): products, wilaya fees and shop settings, and orders go to `POST /orders`. The admin dashboard moves to the API in the next step.
+Everything goes through the typed client in `src/api/` (see ADR-0003). The storefront loads products, wilaya fees and shop settings and sends orders to `POST /orders`; the admin dashboard (`#admin`, lazy-loaded from `src/components/admin/`) signs in with the API's admin account and manages orders, products, delivery prices and settings.
 
 ---
 

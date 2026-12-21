@@ -1,7 +1,7 @@
 # CLAUDE.md — Accessory Store (monorepo)
 
 Algerian phone-accessories shop (cash on delivery, 58 wilayas): `backend/` is the FastAPI + PostgreSQL API, `frontend/` the React storefront and admin dashboard (Arabic, RTL), `docs/` is shared (ADRs, `docs/openapi.json` contract).
-The storefront reads products, fees and settings from the API and places orders through it; the admin dashboard is still being moved off `localStorage` and the PIN (ADR-0003; layout in ADR-0002).
+The storefront and the admin dashboard both run on the API (ADR-0003; layout in ADR-0002). The admin signs in with email + password (JWT in `sessionStorage`, 8 h).
 
 ## Backend stack
 Python 3.13 · FastAPI · SQLAlchemy 2 (sync, psycopg 3) · Alembic · Pydantic v2 · PostgreSQL 16 · PyJWT + bcrypt · Scalar docs at `/docs`.
