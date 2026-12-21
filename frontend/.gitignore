@@ -11,3 +11,7 @@ coverage/
 .vscode/
 .antigravity/
 metadata.json
+
+# Playwright
+test-results/
+playwright-report/
