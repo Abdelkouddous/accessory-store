@@ -1,7 +1,7 @@
 # CLAUDE.md — Accessory Store (monorepo)
 
 Algerian phone-accessories shop (cash on delivery, 58 wilayas): `backend/` is the FastAPI + PostgreSQL API, `frontend/` the React storefront and admin dashboard (Arabic, RTL), `docs/` is shared (ADRs, `docs/openapi.json` contract).
-The storefront does not call the API yet: it still uses `localStorage` and a PIN. Connecting them is the current work (ADR-0002).
+The storefront does not call the API yet: it still uses `localStorage` and a PIN. Connecting them is the current work (ADR-0003; layout in ADR-0002).
 
 ## Backend stack
 Python 3.13 · FastAPI · SQLAlchemy 2 (sync, psycopg 3) · Alembic · Pydantic v2 · PostgreSQL 16 · PyJWT + bcrypt · Scalar docs at `/docs`.
@@ -45,7 +45,8 @@ Vite 6 · React 19 · TypeScript · Tailwind 4 · `motion` · `lucide-react`. No
 - **The frontend never computes or sends prices or totals as truth.** It shows the server's numbers (`POST /orders` response, `/shipping/quote`).
 - API base URL comes from `VITE_API_URL`. **No secrets in `VITE_*`**: they are bundled into public JS. Admin auth = JWT from `POST /api/v1/auth/login`, never a PIN.
 - Types must match `docs/openapi.json` (API uses snake_case; map at the API-client boundary, don't rename API fields).
-- Check before finishing: `npm --prefix frontend run lint && npm --prefix frontend run build`.
+- All API calls go through `frontend/src/api/` (`endpoints.ts`); types come from `npm run gen:api` (never edit `schema.d.ts`). POST/PATCH/DELETE are never retried.
+- Check before finishing: `npm --prefix frontend run lint && npm --prefix frontend test && npm --prefix frontend run build`.
 
 ## Conventions
 - Pydantic schemas: `XCreate` / `XUpdate` (all optional, `exclude_unset`) / `XOut` (`from_attributes`). Responses always use `response_model`.

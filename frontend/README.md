@@ -4,6 +4,19 @@
 
 A highly premium, local-first, responsive web application tailored for e-commerce in Algeria. This project integrates a stunning storefront (optimized for local phone accessories sales) with a powerful, real-time administrative dashboard.
 
+## Development (monorepo)
+
+```bash
+npm ci                 # install exactly what package-lock.json says
+npm run dev            # http://localhost:3000 (expects the API at VITE_API_URL, default http://localhost:8000)
+npm run gen:api        # regenerate src/api/schema.d.ts after docs/openapi.json changes (commit it)
+npm run lint           # TypeScript type check
+npm test               # Vitest unit tests
+npm run build
+```
+
+The typed API client lives in `src/api/` (see ADR-0003). It isn't wired into the screens yet.
+
 ---
 
 ## 🏗️ Architectural Paradigm & Design Patterns
