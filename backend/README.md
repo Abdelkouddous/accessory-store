@@ -115,7 +115,7 @@ Each module owns its models, schemas and routes. Modules talk to each other only
 
 ## Working with Claude Code
 
-`CLAUDE.md` holds the project rules. `.claude/agents/` has five subagents: software architect, code reviewer, test writer, migration guard and API contract keeper. `.claude/settings.json` adds guarded permissions and a Stop hook that runs the tests before Claude finishes a change. Decisions are recorded in `docs/adr/`. The API contract is committed as `docs/openapi.json` and checked by `tests/test_contract.py`.
+`CLAUDE.md` (repo root) holds the project rules. `.claude/agents/` has six subagents: software architect, code reviewer, test writer, migration guard, API contract keeper and UI/UX designer. `.claude/settings.json` adds guarded permissions and a Stop hook that runs the tests before Claude finishes a change. Decisions are recorded in `docs/adr/`. The API contract is committed as `../docs/openapi.json` and checked by `tests/test_contract.py`.
 
 ## Not done yet
 

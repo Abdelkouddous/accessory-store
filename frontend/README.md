@@ -1,5 +1,7 @@
 # Phone Accessories Store & Admin Dashboard (DZ Shop)
 
+> **Now part of the accessory-store monorepo** (`frontend/`). This README still describes the original local-first version; the storefront is being connected to the API in `backend/`. Run it with `npm run dev` here, or `make web` / `docker compose up` from the repo root.
+
 A highly premium, local-first, responsive web application tailored for e-commerce in Algeria. This project integrates a stunning storefront (optimized for local phone accessories sales) with a powerful, real-time administrative dashboard.
 
 ---
