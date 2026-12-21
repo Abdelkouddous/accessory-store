@@ -1,8 +1,10 @@
-# Accessory Store API
+# Accessory Store API (`backend/`)
+
+> Part of the accessory-store monorepo. Commands below run from `backend/`; `docker compose` commands run from the repo root.
 
 FastAPI + PostgreSQL backend for the **Phone Accessories Store & Dashboard** (an Algerian phone-accessories shop with cash-on-delivery orders). It replaces the storefront's `localStorage` data and its browser-side PIN with a real API: catalog, delivery prices for the **58 wilayas**, orders, and an admin API secured with JWT. Interactive docs are served by **Scalar**.
 
-![Scalar API reference](docs/scalar-overview.png)
+![Scalar API reference](../docs/scalar-overview.png)
 
 ## What it does
 
