@@ -27,6 +27,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
+      - run: alembic upgrade head  # the CI database starts empty
       - run: alembic check  # fails if models and migrations drift apart
       - run: pytest -q
       - run: docker build -t accessory-store-api .
