@@ -64,5 +64,8 @@ describe('mappers: UI → API', () => {
       slug: 'glass', title: 'Glass', description: '', price: 800, category: 'protection',
       images: [], features: [], inStock: true,
     })).toMatchObject({ slug: 'glass', compare_price: null, in_stock: true });
+    const base = { slug: 'g', title: 'G', description: '', price: 800, category: 'c', images: [], features: [], inStock: true };
+    expect(fromProductForm({ ...base, comparePrice: 0 }).compare_price).toBeNull();
+    expect(fromProductForm({ ...base, comparePrice: 1200 }).compare_price).toBe(1200);
   });
 });

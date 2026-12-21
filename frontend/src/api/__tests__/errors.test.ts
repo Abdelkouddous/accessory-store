@@ -40,6 +40,24 @@ describe('toApiError', () => {
     expect(e.detail).toEqual(body.detail);
   });
 
+  // Exact detail strings returned by the backend (backend/app/modules/*/service.py and router.py).
+  it.each([
+    [422, { detail: 'compare_price must be greater than price' }, 'product', 'compare_price', FIELD_MESSAGES.compare_price],
+    [422, { detail: [{ loc: ['body'], msg: 'Value error, compare_price must be greater than price' }] }, 'product', 'compare_price', FIELD_MESSAGES.compare_price],
+    [422, { detail: 'Unknown product: prod-9' }, 'order', 'items', MESSAGES.productGone],
+    [422, { detail: 'At most 20 units per product' }, 'order', 'items', FIELD_MESSAGES.items],
+    [422, { detail: [{ loc: ['body', 'items', 0, 'quantity'], msg: 'bad' }] }, 'order', 'quantity', FIELD_MESSAGES.quantity],
+    [409, { detail: 'Out of stock: حقيبة هاتف' }, 'order', undefined, MESSAGES.outOfStock],
+    [409, { detail: 'A product with this slug already exists' }, 'product', 'slug', MESSAGES.slugTaken],
+    [409, { detail: "Cannot change an order from 'completed' to 'cancelled'" }, 'status', undefined, MESSAGES.badStatus],
+    [403, { detail: 'Online ordering is closed; please order via WhatsApp' }, 'order', undefined, MESSAGES.orderingClosed],
+    [401, { detail: 'Invalid email or password' }, 'login', undefined, MESSAGES.loginFailed],
+  ] as const)('backend %i %j → Arabic', (status, body, context, field, message) => {
+    const e = toApiError(status, body, context);
+    expect(e.message).toBe(message);
+    expect(e.field).toBe(field);
+  });
+
   it('survives a non-JSON body', () => {
     expect(toApiError(502, null, 'public').message).toBe(MESSAGES.server);
   });
