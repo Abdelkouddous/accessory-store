@@ -111,6 +111,10 @@ Each module owns its models, schemas and routes. Modules talk to each other only
 
 `render.yaml` creates a Postgres database and a Docker web service with `/health` as the health check and a generated `JWT_SECRET`. In Render: **New → Blueprint**, pick the repo, then set `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `CORS_ORIGINS` when asked. On the free plan the service sleeps when idle, and free databases are time-limited.
 
+## Working with Claude Code
+
+`CLAUDE.md` holds the project rules. `.claude/agents/` has five subagents: software architect, code reviewer, test writer, migration guard and API contract keeper. `.claude/settings.json` adds guarded permissions and a Stop hook that runs the tests before Claude finishes a change. Decisions are recorded in `docs/adr/`. The API contract is committed as `docs/openapi.json` and checked by `tests/test_contract.py`.
+
 ## Not done yet
 
 - The storefront still reads `localStorage`; wiring it to this API is the next step.
