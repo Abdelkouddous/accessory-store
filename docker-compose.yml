@@ -30,7 +30,7 @@ services:
       DATABASE_URL: postgresql+psycopg://accessory:accessory@db:5432/accessory_store
       PORT: 8000
       SEED_DEMO_ORDERS: "true"
-      CORS_ORIGINS: http://localhost:3000
+      CORS_ORIGINS: http://localhost:${WEB_HOST_PORT:-3000}
     ports:
       - "${API_HOST_PORT:-8000}:8000"
 

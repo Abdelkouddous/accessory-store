@@ -13,12 +13,13 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git show:*)",
-      "Bash(make -C backend:*)",
       "Bash(make web-check)",
       "Bash(npm --prefix frontend run lint)",
       "Bash(npm --prefix frontend run build)",
-      "Bash(cd backend && .venv/bin/pytest:*)",
-      "Bash(cd backend && .venv/bin/alembic check:*)"
+      "Bash(make -C backend test)",
+      "Bash(make -C backend migrate)",
+      "Bash(make -C backend run)",
+      "Bash(make -C backend db)"
     ],
     "ask": [
       "Bash(git push:*)",

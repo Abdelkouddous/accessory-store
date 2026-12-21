@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Use when a feature, bug fix or rule needs tests, or coverage looks thin. Writes pytest tests against the real Postgres test database using the existing fixtures, runs them until green, and edits only files under tests/.
+description: Use when a feature, bug fix or rule needs tests, or coverage looks thin. Writes pytest tests against the real Postgres test database using the existing fixtures, runs them until green, and edits only files under backend/tests/.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 ---
