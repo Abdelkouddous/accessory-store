@@ -9,6 +9,9 @@ services:
   - type: web
     name: accessory-store-api
     runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     plan: free            # sleeps when idle; first request after that is slow
     healthCheckPath: /health
     envVars:

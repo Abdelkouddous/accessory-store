@@ -17,13 +17,13 @@ services:
       retries: 10
 
   api:
-    build: .
+    build: ./backend
     image: accessory-store-api:local
     depends_on:
       db:
         condition: service_healthy
     env_file:
-      - path: .env
+      - path: backend/.env
         required: false
     environment:
       DATABASE_URL: postgresql+psycopg://accessory:accessory@db:5432/accessory_store
