@@ -23,6 +23,7 @@ export const MESSAGES = {
   forbidden: 'ليست لديك صلاحية للقيام بهذه العملية',
   notFound: 'العنصر غير موجود (ربما تم حذفه)',
   outOfStock: 'أحد المنتجات لم يعد متوفراً',
+  productGone: 'أحد المنتجات لم يعد موجوداً في المتجر، يرجى تحديث الصفحة',
   badStatus: 'لا يمكن تغيير حالة هذا الطلب بهذه الطريقة',
   slugTaken: 'الرابط المختصر (slug) مستخدم من قبل',
   invalid: 'بعض البيانات غير صحيحة، يرجى المراجعة',
@@ -35,7 +36,8 @@ export const FIELD_MESSAGES: Record<string, string> = {
   customer_name: 'الاسم قصير جداً',
   commune: 'يرجى إدخال البلدية',
   wilaya_code: 'التوصيل غير متاح لهذه الولاية',
-  items: 'السلة فارغة أو الكمية غير صحيحة',
+  items: 'السلة فارغة أو الكمية غير صحيحة (20 قطعة كحد أقصى لكل منتج)',
+  quantity: 'الكمية غير صحيحة (من 1 إلى 20)',
   images: 'رابط الصورة غير صالح',
   compare_price: 'السعر القديم يجب أن يكون أكبر من السعر',
   price: 'السعر غير صحيح',
@@ -80,7 +82,13 @@ export function toApiError(status: number, body: unknown, context: ErrorContext)
     return new ApiError(409, MESSAGES.generic, undefined, detail);
   }
   if (status === 422) {
-    const field = firstField(detail) ?? (/wilaya/i.test(text) ? 'wilaya_code' : undefined);
+    // Some backend 422s are plain strings (service checks, PATCH validation) rather than field lists.
+    if (/Unknown product/i.test(text)) return new ApiError(422, MESSAGES.productGone, 'items', detail);
+    const field = firstField(detail)
+      ?? (/wilaya/i.test(text) ? 'wilaya_code'
+        : /compare_price/i.test(text) || /compare_price/i.test(JSON.stringify(detail ?? '')) ? 'compare_price'
+        : /units per product/i.test(text) ? 'items'
+        : undefined);
     return new ApiError(422, (field && FIELD_MESSAGES[field]) || MESSAGES.invalid, field, detail);
   }
   if (status >= 500) return new ApiError(status, MESSAGES.server, undefined, detail);

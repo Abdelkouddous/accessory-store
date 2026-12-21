@@ -4,12 +4,16 @@ export interface Resource<T> {
   data: T | undefined;
   error: Error | undefined;
   loading: boolean;
-  /** True when the first load has taken longer than `slowAfterMs` (e.g. a server cold start). */
+  /** True while the current load has taken longer than `slowAfterMs` (e.g. a server cold start). */
   slow: boolean;
   reload: () => void;
 }
 
-/** Load data once (and on `reload`). Ignores results from stale requests. */
+/**
+ * Load data on mount, when `deps` change, and on `reload()`. Results from superseded loads are ignored.
+ * `data` keeps the last successful value during a reload and after an error (so lists don't flash empty);
+ * check `error` to show a failure. Pass `deps` with a stable length.
+ */
 export function useResource<T>(load: () => Promise<T>, deps: unknown[] = [], slowAfterMs = 4000): Resource<T> {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<Error>();
@@ -21,6 +25,7 @@ export function useResource<T>(load: () => Promise<T>, deps: unknown[] = [], slo
   useEffect(() => {
     const id = ++requestId.current;
     setLoading(true);
+    setSlow(false);
     setError(undefined);
     const timer = setTimeout(() => id === requestId.current && setSlow(true), slowAfterMs);
     load()

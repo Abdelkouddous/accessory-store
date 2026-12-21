@@ -112,7 +112,7 @@ export function fromProductForm(f: ProductForm): S['ProductCreate'] {
     title: f.title,
     description: f.description,
     price: f.price,
-    compare_price: f.comparePrice ?? null,
+    compare_price: f.comparePrice ? f.comparePrice : null, // empty or 0 = no old price
     category: f.category,
     images: f.images,
     features: f.features,
