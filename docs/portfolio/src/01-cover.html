@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;margin-top:40px;flex:1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:44px}
+.stat{padding:28px 30px}.stat b{display:block;font:800 54px/1 Inter;color:#fff}.stat span{display:block;margin-top:12px;font:500 21px/1.35 Inter;color:var(--mut)}
+.shot{border-radius:24px;overflow:hidden;border:1px solid var(--line);box-shadow:0 40px 90px rgba(0,0,0,.55);transform:rotate(-1.5deg);align-self:center}
+.shot img{display:block;width:100%}
+.order{position:absolute;right:120px;bottom:150px;width:470px;padding:26px 28px;transform:rotate(2deg);box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.order .row{display:flex;justify-content:space-between;font:500 21px/1.9 Inter;color:var(--mut)}.order .row b{color:#fff;font-family:'JetBrains Mono'}
+.order .tot{border-top:1px dashed var(--line);margin-top:8px;padding-top:10px}.order .tot b{color:var(--ok);font-size:26px}
+</style></head><body>
+<div class="kicker">Backend case study · E-commerce · Algeria</div>
+<div class="grid">
+ <div>
+  <h1>Cash-on-Delivery Store API</h1>
+  <div class="sub">FastAPI + PostgreSQL backend for a phone-accessories shop: catalog, delivery pricing for all 58 wilayas, orders with server-side pricing, and a secured admin API.</div>
+  <div class="stats">
+   <div class="stat panel"><b>58</b><span>wilayas with home &amp; desk delivery prices</span></div>
+   <div class="stat panel"><b>20</b><span>REST endpoints, 10 admin (JWT)</span></div>
+   <div class="stat panel"><b>48</b><span>integration tests on real PostgreSQL</span></div>
+   <div class="stat panel"><b>0</b><span>prices trusted from the client</span></div>
+  </div>
+ </div>
+ <div class="shot"><img src="scalar.png"></div>
+</div>
+<div class="order panel">
+ <div class="row"><span>ORD-261221-EYHVS</span><span class="tag" style="background:#1e293b;color:#fbbf24">pending</span></div>
+ <div class="row"><span>3 × <bdi dir="rtl" class="ar">شاحن سريع 35 واط</bdi></span><b>9 600 DA</b></div>
+ <div class="row"><span><bdi dir="rtl" class="ar">وهران</bdi> · stop desk</span><b>350 DA</b></div>
+ <div class="row tot"><span>Total (COD)</span><b>9 950 DA</b></div>
+</div>
+<div class="foot"><div class="chips"><span class="chip">FastAPI</span><span class="chip">PostgreSQL 16</span><span class="chip">SQLAlchemy 2</span><span class="chip">Alembic</span><span class="chip">Scalar</span><span class="chip">Docker</span></div></div>
+</body></html>

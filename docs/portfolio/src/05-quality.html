@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;margin-top:48px;align-items:start}
+.term{padding:0;overflow:hidden}.bar{display:flex;gap:10px;padding:18px 22px;border-bottom:1px solid var(--line)}.bar i{width:14px;height:14px;border-radius:50%;background:#334155;display:block}
+.term pre{padding:26px 30px;font:500 21px/1.75 'JetBrains Mono';color:#cbd5e1;white-space:pre}
+.g{color:#4ade80}.y{color:#facc15}.d{color:#64748b}
+.list{display:flex;flex-direction:column;gap:18px}
+.item{padding:24px 28px}.item b{font:700 25px/1.2 Inter}.item span{display:block;margin-top:8px;font:500 19px/1.45 Inter;color:var(--mut)}
+</style></head><body>
+<div class="kicker">Quality &amp; delivery</div>
+<h2>Tested against the real database, shipped in one container</h2>
+<div class="cols">
+ <div class="term panel"><div class="bar"><i></i><i></i><i></i></div><pre><span class="d">$</span> docker compose up -d db
+<span class="d">$</span> pytest -q
+<span class="g">................................................</span>
+<span class="g">48 passed</span> in 7.2s
+<span class="d">$</span> alembic check
+No new upgrade operations detected.
+<span class="d">$</span> docker compose up --build
+<span class="y">INFO</span>  Running upgrade  -&gt; 0001, initial schema
+wilayas: 58 upserted · products: 4 added
+<span class="y">INFO</span>  Uvicorn running on 0.0.0.0:8000
+<span class="d">$</span> curl :8000/health
+{"status":"ok","database":"ok"}</pre></div>
+ <div class="list">
+  <div class="item panel"><b>Real PostgreSQL in tests</b><span>Test DB migrated down &amp; up each run; every test rolls back its own transaction.</span></div>
+  <div class="item panel"><b>Covered</b><span>Pricing, phone formats, stock, wilaya availability, JWT (missing, invalid, expired), status rules, history after product deletion.</span></div>
+  <div class="item panel"><b>CI on every PR</b><span>GitHub Actions: migrations, schema-drift check, tests, Docker build.</span></div>
+  <div class="item panel"><b>Deploy-ready</b><span>Docker Compose, Render blueprint, /health check, env-based config.</span></div>
+ </div>
+</div>
+<div class="foot"><span>Python 3.13 · pytest · GitHub Actions · Docker</span><span>Accessory Store API</span></div>
+</body></html>
