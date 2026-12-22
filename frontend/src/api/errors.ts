@@ -17,6 +17,7 @@ export class ApiError extends Error {
 
 export const MESSAGES = {
   network: 'تعذّر الاتصال بالخادم، تحقق من الإنترنت وأعد المحاولة',
+  orderMaybeSent: 'لم يصلنا رد من الخادم، وربما سُجّل طلبك. لا تُعد الإرسال الآن: سنتصل بك لتأكيده، أو تواصل معنا عبر واتساب.',
   loginFailed: 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
   sessionExpired: 'انتهت الجلسة، الرجاء تسجيل الدخول من جديد',
   orderingClosed: 'الطلب عبر الموقع مغلق حالياً، يمكنك الطلب عبر واتساب',
@@ -95,6 +96,8 @@ export function toApiError(status: number, body: unknown, context: ErrorContext)
   return new ApiError(status, MESSAGES.generic, undefined, detail);
 }
 
-export function networkError(cause?: unknown): ApiError {
-  return new ApiError(0, MESSAGES.network, undefined, cause);
+/** No answer (offline, timeout). For an order we can't know whether it was created, so never invite a resubmit. */
+export function networkError(cause?: unknown, context: ErrorContext = 'public', method = 'GET'): ApiError {
+  const maybeSent = context === 'order' && method !== 'GET';
+  return new ApiError(0, maybeSent ? MESSAGES.orderMaybeSent : MESSAGES.network, undefined, cause);
 }

@@ -1048,7 +1048,7 @@ export default function AdminDashboard({
                     required
                     min={1}
                     value={modalPrice}
-                    onChange={(e) => setPinInput('') || setModalPrice(Number(e.target.value))}
+                    onChange={(e) => setModalPrice(Number(e.target.value))}
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 text-xs sm:text-sm font-mono"
                   />
                 </div>
