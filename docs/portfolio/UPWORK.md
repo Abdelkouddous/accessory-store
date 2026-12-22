@@ -1,6 +1,6 @@
 # Upwork portfolio entry: Accessory Store (full stack)
 
-Status: **ready to upload.** Images go through Upwork's own upload page first; then a preview is created and published only after the owner approves it.
+Status: **published on Upwork** (2026-12-22), first in the portfolio.
 
 ## Title (≤ 70 characters)
 Cash-on-Delivery E-commerce: React Storefront + FastAPI + PostgreSQL
@@ -34,12 +34,13 @@ React · FastAPI · PostgreSQL · TypeScript · Docker
 | 4 | `04-architecture.png` | Architecture, server-side pricing, status rules |
 | 5 | `05-quality.png` | Scalar API docs, test counts, CI |
 
-All images are 3200×2400 PNG (4:3), under 2 MB each, rendered from `src/*.html` with `node docs/portfolio/src/render.js`. The screenshots inside them come from `docs/screenshots/` (captured from the running app).
+All images are 3200×2400 PNG (4:3), about 2 MB or less each, rendered from `src/*.html` with `node docs/portfolio/src/render.js`. The screenshots inside them come from `docs/screenshots/` (captured from the running app).
 
 ## Project URL
 Leave empty until the app is deployed on Render. The GitHub repo is private.
 
 ## Honesty notes
-- Every number comes from the repo on the `feat/admin-api` stack: 58 wilayas, 20 endpoints, 51 + 108 + 1 tests.
+- Frame 4 says a timed-out order is "never sent twice"; precisely, the app never re-sends it automatically. Correct it at the next upload.
+- Every number comes from the repo on `main`: 58 wilayas, 20 endpoints, 51 + 108 + 1 tests.
 - Screens show **sample data** (fake customers created through the API); the cover says so.
-- The storefront/admin connection lives in PRs #5–#7, which are under review. Merge them before publishing so the entry matches `main`.
+- The storefront/admin connection was merged to `main` in PRs #5–#7 before publishing.
