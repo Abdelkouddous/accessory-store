@@ -11,17 +11,16 @@ Full-Stack Developer (solo): API, database, React storefront and admin, testing,
 ## Project goal
 Turn a browser-only Algerian phone-accessories store (products, orders and an admin PIN stored in localStorage) into a real cash-on-delivery shop with a secure backend, server-side prices and an admin the owner can trust.
 
-## Description
-An Algerian phone-accessories shop had an Arabic storefront and admin dashboard that ran entirely in the browser: products, orders and delivery prices lived in localStorage, and the admin PIN sat in the page's code. Anyone could change a price before ordering.
+## Description (Upwork limit: 600 characters)
+Rebuilt a browser-only Arabic phone-accessories store as a full-stack cash-on-delivery shop.
 
-I rebuilt it as a full-stack product:
-- FastAPI + PostgreSQL API organised as a modular monolith (catalog, shipping, orders, shop settings, admin auth), with interactive Scalar API docs.
-- Cash-on-delivery orders where the server prices everything. The browser sends only product ids and quantities; delivery fees cover all 58 wilayas (home or stop-desk), and PostgreSQL enforces total = items + delivery.
-- Mobile-first Arabic (right-to-left) storefront in React 19 + TypeScript: the customer sees the delivery fee before ordering, and the confirmation shows the server's final total and order number.
-- Admin dashboard with a real login (email + hashed password, JWT), cash still to collect from couriers, order search and filters, and only the valid next status for each order (pending → shipped → completed, or cancelled).
-- Built for slow cold starts: a "waking up" screen, and a timed-out order is never re-sent automatically; the customer is told it may already be registered.
+- Server-side pricing: the browser sends only product ids and quantities
+- Delivery fees for all 58 wilayas, home or stop-desk
+- Mobile-first Arabic (RTL) storefront in React + TypeScript
+- Admin with secure login, cash to collect, order search and valid status steps only
+- FastAPI + PostgreSQL API with interactive docs
 
-How it was verified: 51 API tests on a real PostgreSQL, 108 UI tests, an end-to-end test (a customer orders on mobile, the admin ships it, the API confirms), a typed API client generated from the OpenAPI contract, and GitHub Actions CI on every pull request. Docker Compose for local runs and a Render blueprint for deployment.
+Verified with 51 API tests, 108 UI tests, an end-to-end order test and CI on every pull request. Runs in Docker, with a Render blueprint. Screens show sample data.
 
 ## Skills (5)
 React · FastAPI · PostgreSQL · TypeScript · Docker
