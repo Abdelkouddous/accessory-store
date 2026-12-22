@@ -2,7 +2,7 @@
 
 > Part of the accessory-store monorepo. Commands below run from `backend/`; `docker compose` commands run from the repo root.
 
-FastAPI + PostgreSQL backend for the **Phone Accessories Store & Dashboard** (an Algerian phone-accessories shop with cash-on-delivery orders). It replaces the storefront's `localStorage` data and its browser-side PIN with a real API: catalog, delivery prices for the **58 wilayas**, orders, and an admin API secured with JWT. Interactive docs are served by **Scalar**.
+FastAPI + PostgreSQL backend for the **Phone Accessories Store & Dashboard** (an Algerian phone-accessories shop with cash-on-delivery orders). It replaces the storefront's `localStorage` data and its browser-side PIN with a real API: catalog, delivery prices for the **69 wilayas**, orders, and an admin API secured with JWT. Interactive docs are served by **Scalar**.
 
 ![Scalar API reference](../docs/scalar-overview.png)
 
@@ -11,7 +11,7 @@ FastAPI + PostgreSQL backend for the **Phone Accessories Store & Dashboard** (an
 | Area | Public | Admin (Bearer token) |
 |---|---|---|
 | Catalog | List/search/filter products, get by id or slug, categories | Create, update, delete products |
-| Shipping | 58 wilayas with home/desk prices, fee quote | Change prices, turn delivery on/off per wilaya |
+| Shipping | 69 wilayas with home/desk prices, fee quote | Change prices, turn delivery on/off per wilaya |
 | Orders | Place a cash-on-delivery order, track it with number + phone | List/search/filter, view, change status, dashboard stats |
 | Shop | Store name, WhatsApp number, currency, ordering switches | Update settings |
 
@@ -33,7 +33,7 @@ docker compose up --build
 
 - API reference (Scalar): http://localhost:8000/docs
 - Health: http://localhost:8000/health
-- On start the container runs migrations, seeds the 58 wilayas, the shop settings, 4 products and the admin account, plus 4 demo orders.
+- On start the container runs migrations, seeds the 69 wilayas, the shop settings, 4 products and the admin account, plus 4 demo orders.
 
 **Demo admin (local only):** `admin@example.com` / `change-me-please`. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` to change them.
 

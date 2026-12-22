@@ -162,7 +162,7 @@
             "examples": [
               16
             ],
-            "maximum": 58.0,
+            "maximum": 69.0,
             "minimum": 1.0,
             "title": "Wilaya Code",
             "type": "integer"
@@ -1055,7 +1055,7 @@
     }
   },
   "info": {
-    "description": "\nBackend for an Algerian phone-accessories store: products, delivery prices for the 58 wilayas,\nand **cash-on-delivery orders** with a small admin API for the dashboard.\n\n**Try it here.** Public endpoints work straight away. For the *Admin* endpoints, call\n`POST /api/v1/auth/login`, copy `access_token`, and paste it in the **Bearer** auth field.\n\nAll amounts are whole Algerian dinars (DZD).\n",
+    "description": "\nBackend for an Algerian phone-accessories store: products, delivery prices for the 69 wilayas,\nand **cash-on-delivery orders** with a small admin API for the dashboard.\n\n**Try it here.** Public endpoints work straight away. For the *Admin* endpoints, call\n`POST /api/v1/auth/login`, copy `access_token`, and paste it in the **Bearer** auth field.\n\nAll amounts are whole Algerian dinars (DZD).\n",
     "title": "Accessory Store API",
     "version": "0.1.0"
   },
@@ -1088,7 +1088,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maximum": 58,
+                  "maximum": 69,
                   "minimum": 1,
                   "type": "integer"
                 },
@@ -1431,13 +1431,13 @@
         "operationId": "update_wilaya_api_v1_admin_shipping_wilayas__code__patch",
         "parameters": [
           {
-            "description": "Wilaya code, 1–58",
+            "description": "Wilaya code, 1–69",
             "in": "path",
             "name": "code",
             "required": true,
             "schema": {
-              "description": "Wilaya code, 1–58",
-              "maximum": 58,
+              "description": "Wilaya code, 1–69",
+              "maximum": 69,
               "minimum": 1,
               "title": "Code",
               "type": "integer"
@@ -1906,7 +1906,7 @@
             "name": "wilaya_code",
             "required": true,
             "schema": {
-              "maximum": 58,
+              "maximum": 69,
               "minimum": 1,
               "title": "Wilaya Code",
               "type": "integer"

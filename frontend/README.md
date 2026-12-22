@@ -64,7 +64,7 @@ To understand the robustness of this system, we contrast the engineering pattern
 - **Premium Grid & Layout**: Fully responsive card-based system displaying product categories, images, specifications, and availability indicators.
 - **Dynamic Shopping Cart**: Fast drawer system calculating prices, discounts, and real-time shipping fees instantly.
 - **Intelligent Algerian Logistics**:
-  - Preloaded database of all 58 Algerian Wilayas.
+  - Preloaded database of all 69 Algerian Wilayas.
   - Automatic differentiation between Home Delivery (*à domicile*) and Desk Pickup (*Stop Desk*).
   - Dynamic Commune filtering per Wilaya.
 

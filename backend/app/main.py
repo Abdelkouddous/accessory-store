@@ -1,4 +1,4 @@
-"""Accessory Store API: catalog, 58-wilaya delivery pricing and cash-on-delivery orders."""
+"""Accessory Store API: catalog, 69-wilaya delivery pricing and cash-on-delivery orders."""
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -22,7 +22,7 @@ settings = get_settings()
 settings.check_production_safety()
 
 DESCRIPTION = """
-Backend for an Algerian phone-accessories store: products, delivery prices for the 58 wilayas,
+Backend for an Algerian phone-accessories store: products, delivery prices for the 69 wilayas,
 and **cash-on-delivery orders** with a small admin API for the dashboard.
 
 **Try it here.** Public endpoints work straight away. For the *Admin* endpoints, call

@@ -385,18 +385,18 @@
   },
   {
     "code": 49,
-    "nameAr": "المغير",
-    "nameFr": "El M'Ghair",
-    "homePrice": 800,
-    "deskPrice": 550,
+    "nameAr": "تيميمون",
+    "nameFr": "Timimoun",
+    "homePrice": 900,
+    "deskPrice": 650,
     "available": true
   },
   {
     "code": 50,
-    "nameAr": "المنيعة",
-    "nameFr": "El Meniaa",
-    "homePrice": 800,
-    "deskPrice": 550,
+    "nameAr": "برج باجي مختار",
+    "nameFr": "Bordj Badji Mokhtar",
+    "homePrice": 1200,
+    "deskPrice": 900,
     "available": true
   },
   {
@@ -409,14 +409,6 @@
   },
   {
     "code": 52,
-    "nameAr": "برج باجي مختار",
-    "nameFr": "Bordj Baji Mokhtar",
-    "homePrice": 1200,
-    "deskPrice": 900,
-    "available": true
-  },
-  {
-    "code": 53,
     "nameAr": "بني عباس",
     "nameFr": "Béni Abbès",
     "homePrice": 900,
@@ -424,7 +416,7 @@
     "available": true
   },
   {
-    "code": 54,
+    "code": 53,
     "nameAr": "عين صالح",
     "nameFr": "In Salah",
     "homePrice": 1000,
@@ -432,7 +424,7 @@
     "available": true
   },
   {
-    "code": 55,
+    "code": 54,
     "nameAr": "عين قزام",
     "nameFr": "In Guezzam",
     "homePrice": 1200,
@@ -440,7 +432,7 @@
     "available": true
   },
   {
-    "code": 56,
+    "code": 55,
     "nameAr": "تقرت",
     "nameFr": "Touggourt",
     "homePrice": 750,
@@ -448,7 +440,7 @@
     "available": true
   },
   {
-    "code": 57,
+    "code": 56,
     "nameAr": "جانت",
     "nameFr": "Djanet",
     "homePrice": 1200,
@@ -456,11 +448,107 @@
     "available": true
   },
   {
-    "code": 58,
-    "nameAr": "المغير (سابقا)",
+    "code": 57,
+    "nameAr": "المغير",
     "nameFr": "El M'Ghair",
     "homePrice": 800,
     "deskPrice": 550,
+    "available": true
+  },
+  {
+    "code": 58,
+    "nameAr": "المنيعة",
+    "nameFr": "El Meniaa",
+    "homePrice": 800,
+    "deskPrice": 550,
+    "available": true
+  },
+  {
+    "code": 59,
+    "nameAr": "أفلو",
+    "nameFr": "Aflou",
+    "homePrice": 750,
+    "deskPrice": 500,
+    "available": true
+  },
+  {
+    "code": 60,
+    "nameAr": "بريكة",
+    "nameFr": "Barika",
+    "homePrice": 650,
+    "deskPrice": 400,
+    "available": true
+  },
+  {
+    "code": 61,
+    "nameAr": "القنطرة",
+    "nameFr": "El Kantara",
+    "homePrice": 700,
+    "deskPrice": 450,
+    "available": true
+  },
+  {
+    "code": 62,
+    "nameAr": "بئر العاتر",
+    "nameFr": "Bir El Ater",
+    "homePrice": 700,
+    "deskPrice": 450,
+    "available": true
+  },
+  {
+    "code": 63,
+    "nameAr": "العريشة",
+    "nameFr": "El Aricha",
+    "homePrice": 700,
+    "deskPrice": 450,
+    "available": true
+  },
+  {
+    "code": 64,
+    "nameAr": "قصر الشلالة",
+    "nameFr": "Ksar Chellala",
+    "homePrice": 650,
+    "deskPrice": 400,
+    "available": true
+  },
+  {
+    "code": 65,
+    "nameAr": "عين وسارة",
+    "nameFr": "Aïn Oussera",
+    "homePrice": 700,
+    "deskPrice": 450,
+    "available": true
+  },
+  {
+    "code": 66,
+    "nameAr": "مسعد",
+    "nameFr": "Messaad",
+    "homePrice": 700,
+    "deskPrice": 450,
+    "available": true
+  },
+  {
+    "code": 67,
+    "nameAr": "قصر البخاري",
+    "nameFr": "Ksar El Boukhari",
+    "homePrice": 550,
+    "deskPrice": 350,
+    "available": true
+  },
+  {
+    "code": 68,
+    "nameAr": "بوسعادة",
+    "nameFr": "Bou Saâda",
+    "homePrice": 650,
+    "deskPrice": 400,
+    "available": true
+  },
+  {
+    "code": 69,
+    "nameAr": "الأبيض سيدي الشيخ",
+    "nameFr": "El Abiodh Sidi Cheikh",
+    "homePrice": 750,
+    "deskPrice": 500,
     "available": true
   }
 ]

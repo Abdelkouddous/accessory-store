@@ -12,11 +12,11 @@ class ShippingType(str, enum.Enum):
 
 
 class Wilaya(Base, TimestampMixin):
-    """One of Algeria's 58 wilayas, with its delivery prices in DZD."""
+    """One of Algeria's 69 wilayas, with its delivery prices in DZD."""
 
     __tablename__ = "wilayas"
     __table_args__ = (
-        CheckConstraint("code BETWEEN 1 AND 58", name="code_range"),
+        CheckConstraint("code BETWEEN 1 AND 69", name="code_range"),
         CheckConstraint("home_price >= 0 AND desk_price >= 0", name="prices_non_negative"),
     )
 
