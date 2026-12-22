@@ -19,7 +19,7 @@ I rebuilt it as a full-stack product:
 - Cash-on-delivery orders where the server prices everything. The browser sends only product ids and quantities; delivery fees cover all 58 wilayas (home or stop-desk), and PostgreSQL enforces total = items + delivery.
 - Mobile-first Arabic (right-to-left) storefront in React 19 + TypeScript: the customer sees the delivery fee before ordering, and the confirmation shows the server's final total and order number.
 - Admin dashboard with a real login (email + hashed password, JWT), cash still to collect from couriers, order search and filters, and only the valid next status for each order (pending → shipped → completed, or cancelled).
-- Built for a free host that sleeps: a "waking up" screen, and an order that times out is never submitted twice.
+- Built for slow cold starts: a "waking up" screen, and a timed-out order is never re-sent automatically; the customer is told it may already be registered.
 
 How it was verified: 51 API tests on a real PostgreSQL, 108 UI tests, an end-to-end test (a customer orders on mobile, the admin ships it, the API confirms), a typed API client generated from the OpenAPI contract, and GitHub Actions CI on every pull request. Docker Compose for local runs and a Render blueprint for deployment.
 
