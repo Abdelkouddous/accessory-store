@@ -1,50 +1,46 @@
-# Upwork portfolio entry: Accessory Store API
+# Upwork portfolio entry: Accessory Store (full stack)
 
-Status: **draft, not uploaded.** Upwork needs the images uploaded through its own upload page before a portfolio preview can be created.
+Status: **published on Upwork** (2026-12-22), first in the portfolio.
 
 ## Title (≤ 70 characters)
-Cash-on-Delivery Store API: FastAPI, PostgreSQL, 58-Wilaya Shipping
+Cash-on-Delivery E-commerce: React Storefront + FastAPI + PostgreSQL
 
 ## Role
-Backend Developer (solo): API design, database, testing, deployment
+Full-Stack Developer (solo): API, database, React storefront and admin, testing, deployment
 
 ## Project goal
-Replace a storefront's browser-only data (products, orders, delivery prices and a PIN stored in localStorage) with a secure backend an Algerian cash-on-delivery shop can trust.
+Turn a browser-only Algerian phone-accessories store (products, orders and an admin PIN stored in localStorage) into a real cash-on-delivery shop with a secure backend, server-side prices and an admin the owner can trust.
 
-## Description
-An Algerian phone-accessories shop ran its store and admin dashboard entirely in the browser: products, orders and delivery prices lived in localStorage, and the admin PIN sat in the page's code.
+## Description (Upwork limit: 600 characters)
+Rebuilt a browser-only Arabic phone-accessories store as a full-stack cash-on-delivery shop.
 
-I built a FastAPI + PostgreSQL backend for it, organised as a modular monolith (catalog, shipping, orders, shop settings, admin auth):
-- Delivery prices for all 58 wilayas, home or stop-desk, editable by the admin.
-- Cash-on-delivery orders where the server calculates every price. The client only sends product ids and quantities, and Postgres enforces total = items + delivery.
-- An order status workflow (pending → shipped → completed, or cancelled) that rejects invalid changes.
-- Algerian mobile number normalisation, and order tracking by order number + phone.
-- An admin API secured with JWT and hashed passwords, plus dashboard stats (revenue completed, cash still to collect).
-- Interactive API docs with Scalar, so every endpoint can be tested from the browser.
+- Server-side pricing: the browser sends only product ids and quantities
+- Delivery fees for all 58 wilayas, home or stop-desk
+- Mobile-first Arabic (RTL) storefront in React + TypeScript
+- Admin with secure login, cash to collect, order search and valid status steps only
+- FastAPI + PostgreSQL API with interactive docs
 
-How it was verified: 48 integration tests run against a real PostgreSQL database (migrated down and up on every run), Alembic migrations with a schema-drift check, GitHub Actions CI, and a Docker Compose stack with a health check and a Render deployment blueprint.
-
-Next step: connecting the existing React storefront to this API.
+Verified with 51 API tests, 108 UI tests, an end-to-end order test and CI on every pull request. Runs in Docker, with a Render blueprint. Screens show sample data.
 
 ## Skills (5)
-FastAPI · PostgreSQL · API Development · Docker · Database Design
+React · FastAPI · PostgreSQL · TypeScript · Docker
 
 ## Media (order = display order; first is the cover)
 | # | File | Shows |
 |---|---|---|
-| 1 | `01-cover.png` | Title, key numbers, real Scalar screenshot, sample order |
-| 2 | `03-business-rules.png` | Server-side pricing and the order status state machine |
-| 3 | `02-architecture.png` | Modules, database, deploy |
-| 4 | `04-api-docs.png` | Real Scalar API reference |
-| 5 | `05-quality.png` | Tests, migrations, Docker, CI |
+| 1 | `01-cover.png` | Title, key numbers, real desktop store + mobile confirmation |
+| 2 | `02-storefront.png` | Mobile customer journey: browse, checkout, confirmed |
+| 3 | `03-admin.png` | Admin dashboard: COD stats, orders, allowed status actions |
+| 4 | `04-architecture.png` | Architecture, server-side pricing, status rules |
+| 5 | `05-quality.png` | Scalar API docs, test counts, CI |
 
-All images are 3200×2400 PNG (4:3), under 2 MB each. They're rendered from `src/*.html` with `node src/render.js`.
+All images are 3200×2400 PNG (4:3), about 2 MB or less each, rendered from `src/*.html` with `node docs/portfolio/src/render.js`. The screenshots inside them come from `docs/screenshots/` (captured from the running app).
 
 ## Project URL
-Leave empty until the API is deployed (Render). The GitHub repo is private, so don't link it unless you make it public.
+Leave empty until the app is deployed on Render. The GitHub repo is private.
 
 ## Honesty notes
-- Every number comes from the repo: 58 wilayas, 20 endpoints (10 admin), 48 tests on `main`.
-- The cover shows **sample data** from the seed (a demo order), not a real customer.
-- The React storefront exists, but it **does not call this API yet**. The description says so.
-- CI: the workflow runs on every push and PR. Its first run on `main` failed at a step-order bug that PR #1 fixes; merge PR #1 before publishing so the claim matches a green build.
+- Frame 4 says a timed-out order is "never sent twice"; precisely, the app never re-sends it automatically. Correct it at the next upload.
+- Every number comes from the repo on `main`: 58 wilayas, 20 endpoints, 51 + 108 + 1 tests.
+- Screens show **sample data** (fake customers created through the API); the cover says so.
+- The storefront/admin connection was merged to `main` in PRs #5–#7 before publishing.

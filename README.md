@@ -1,3 +1,5 @@
+![Accessory Store: Arabic cash-on-delivery storefront and admin dashboard on a FastAPI + PostgreSQL API](docs/cover.png)
+
 # Accessory Store
 
 An Algerian phone-accessories shop with cash-on-delivery: a React storefront and admin dashboard (Arabic, right-to-left) and a FastAPI + PostgreSQL API with delivery pricing for all 58 wilayas.
@@ -9,6 +11,16 @@ An Algerian phone-accessories shop with cash-on-delivery: a React storefront and
 | [`docs/`](docs/) | ADRs, the shared API contract (`openapi.json`), design briefs, portfolio material | [docs/adr/](docs/adr/) |
 
 > **Status:** the storefront and the admin dashboard (`#admin`) run on the API: real cash-on-delivery orders, server-side prices, admin login with email + password. See [ADR-0003](docs/adr/0003-connect-storefront-to-api.md).
+
+## Screenshots
+
+Real screens from the running app (sample data from the seed).
+
+| Checkout (mobile) | Order confirmed | Admin: orders |
+|---|---|---|
+| <img src="docs/screenshots/m-checkout.webp" width="230" alt="Mobile checkout with delivery fee and estimated total"> | <img src="docs/screenshots/m-success.webp" width="230" alt="Order confirmation with the server's total"> | <img src="docs/screenshots/admin-orders.webp" width="420" alt="Admin dashboard: stats and orders with allowed status actions"> |
+
+More: [storefront (desktop)](docs/screenshots/store-desktop.webp) · [admin products](docs/screenshots/admin-products.webp) · [delivery prices](docs/screenshots/admin-shipping.webp) · [API docs (Scalar)](docs/screenshots/scalar.png) · [portfolio frames](docs/portfolio/)
 
 ## Quick start
 

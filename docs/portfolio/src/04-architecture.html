@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.box{border:1px solid var(--line);border-radius:22px;padding:24px 26px;background:rgba(18,26,51,.92)}
+.box h3{font:800 28px/1.1 Inter}.box p{font:500 19px/1.45 Inter;color:var(--mut);margin-top:10px}
+.arrow{font:700 20px/1 'JetBrains Mono',monospace;color:var(--acc2);text-align:center;padding:14px 0}
+code{font:600 18px/1.6 'JetBrains Mono',monospace}
+.st{display:inline-block;padding:10px 16px;border-radius:12px;font:700 19px/1 'JetBrains Mono',monospace;background:#1b2550;border:1px solid var(--line)}
+</style></head><body>
+<div class="kicker">03 · How it works</div>
+<h2>The server is the only source of truth</h2>
+<div style="display:flex;gap:56px;margin-top:46px">
+ <div style="width:620px">
+  <div class="box"><h3>React storefront + admin</h3><p>Vite, TypeScript, Tailwind. Typed API client generated from the OpenAPI contract.</p></div>
+  <div class="arrow">↓ HTTPS · JSON · JWT for admin only</div>
+  <div class="box"><h3>FastAPI modular monolith</h3><p>catalog · shipping · orders · shop settings · auth<br>Scalar API docs at /docs</p></div>
+  <div class="arrow">↓ SQLAlchemy · Alembic migrations</div>
+  <div class="box"><h3>PostgreSQL</h3><p>Constraint: total = items + delivery. Order lines keep the price they were sold at.</p></div>
+  <div style="margin-top:22px;color:var(--mut);font:500 19px/1.4 Inter">Monorepo · Docker Compose · Render blueprint (API, static site, database)</div>
+ </div>
+ <div style="flex:1;display:flex;flex-direction:column;gap:26px">
+  <div class="box"><h3>What the browser sends</h3>
+   <code><span style="color:var(--mut)">POST /api/v1/orders</span><br>{ "items": [{ "product_id": "…", "quantity": 1 }],<br>&nbsp;&nbsp;"wilaya_code": 16, "shipping_type": "home", … }</code>
+   <p>No prices. A forged <code>"price": 1</code> is ignored; the server prices every line and the delivery fee.</p></div>
+  <div class="box"><h3>Order status rules</h3>
+   <div style="margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="st" style="color:#fbbf24">pending</span>→<span class="st" style="color:#60a5fa">shipped</span>→<span class="st" style="color:#4ade80">completed</span></div>
+   <div style="margin-top:14px;display:flex;align-items:center;gap:14px"><span style="color:var(--mut);font:500 19px Inter">pending or shipped →</span><span class="st" style="color:#f87171">cancelled</span></div>
+   <p>Anything else returns 409. Admin buttons and tests read the same rule table.</p></div>
+  <div class="box"><h3>Built for slow first loads</h3><p>The free host sleeps; the store shows "waking up", and an order that times out is never sent twice.</p></div>
+ </div>
+</div>
+</body></html>
