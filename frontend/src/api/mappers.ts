@@ -6,6 +6,15 @@ import type {
 
 type S = components['schemas'];
 
+/** Only the keys that are present: PATCH sends changed fields only. */
+function pick<T extends object>(src: Partial<T>, map: { [K in keyof T]?: string }): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, apiKey] of Object.entries(map) as [keyof T, string][]) {
+    if (src[k] !== undefined) out[apiKey] = src[k];
+  }
+  return out;
+}
+
 const opt = <T>(v: T | null | undefined): T | undefined => (v === null ? undefined : v);
 
 export function toProduct(p: S['ProductOut']): ApiProduct {
@@ -20,6 +29,8 @@ export function toProduct(p: S['ProductOut']): ApiProduct {
     images: p.images,
     features: p.features,
     inStock: p.in_stock,
+    createdAt: p.created_at,
+    updatedAt: p.updated_at,
   };
 }
 
@@ -118,4 +129,27 @@ export function fromProductForm(f: ProductForm): S['ProductCreate'] {
     features: f.features,
     in_stock: f.inStock,
   };
+}
+
+/** Partial product edit → PATCH body. Slug can't change after creation (ProductUpdate has no slug). */
+export function fromProductChanges(c: Partial<Omit<ProductForm, 'slug'>>): S['ProductUpdate'] {
+  const body = pick<Omit<ProductForm, 'slug'>>(c, {
+    title: 'title', description: 'description', price: 'price', category: 'category',
+    images: 'images', features: 'features', inStock: 'in_stock',
+  }) as S['ProductUpdate'];
+  if ('comparePrice' in c) body.compare_price = c.comparePrice ? c.comparePrice : null; // empty or 0 = none
+  return body;
+}
+
+export function fromShopChanges(c: Partial<ApiShop>): S['ShopSettingsUpdate'] {
+  return pick<ApiShop>(c, {
+    storeName: 'store_name', whatsappNumber: 'whatsapp_number', currency: 'currency',
+    allowWhatsAppOrder: 'allow_whatsapp_order', allowDashboardOrder: 'allow_dashboard_order',
+  }) as S['ShopSettingsUpdate'];
+}
+
+export function fromWilayaChanges(c: Partial<Pick<ApiWilaya, 'homePrice' | 'deskPrice' | 'available'>>): S['WilayaUpdate'] {
+  return pick<Pick<ApiWilaya, 'homePrice' | 'deskPrice' | 'available'>>(c, {
+    homePrice: 'home_price', deskPrice: 'desk_price', available: 'available',
+  }) as S['WilayaUpdate'];
 }

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { fromOrderForm, fromProductForm, toOrder, toProduct, toShop, toStats, toWilaya } from '../mappers';
+import {
+  fromOrderForm, fromProductChanges, fromProductForm, fromShopChanges, fromWilayaChanges,
+  toOrder, toProduct, toShop, toStats, toWilaya,
+} from '../mappers';
 import { orderOut, productOut, shopOut, wilayaOut } from './fixtures';
 
 describe('mappers: API → UI', () => {
@@ -8,6 +11,7 @@ describe('mappers: API → UI', () => {
       id: productOut.id, slug: 'prod-1', title: productOut.title, description: 'حافظة هاتف راقية',
       price: 2400, comparePrice: 3500, category: 'cases', images: productOut.images,
       features: productOut.features, inStock: true,
+      createdAt: productOut.created_at, updatedAt: productOut.updated_at,
     });
   });
 
@@ -67,5 +71,19 @@ describe('mappers: UI → API', () => {
     const base = { slug: 'g', title: 'G', description: '', price: 800, category: 'c', images: [], features: [], inStock: true };
     expect(fromProductForm({ ...base, comparePrice: 0 }).compare_price).toBeNull();
     expect(fromProductForm({ ...base, comparePrice: 1200 }).compare_price).toBe(1200);
+  });
+});
+
+describe('mappers: partial updates (PATCH sends only what changed)', () => {
+  it('product: only the given fields, compare price 0/empty → null, never a slug', () => {
+    expect(fromProductChanges({ price: 2600 })).toEqual({ price: 2600 });
+    expect(fromProductChanges({ inStock: false, comparePrice: 0 })).toEqual({ in_stock: false, compare_price: null });
+    expect(fromProductChanges({ comparePrice: undefined })).toEqual({ compare_price: null });
+    expect(fromProductChanges({ title: 'x', comparePrice: 3000 })).toEqual({ title: 'x', compare_price: 3000 });
+  });
+  it('shop and wilaya', () => {
+    expect(fromShopChanges({ allowDashboardOrder: false })).toEqual({ allow_dashboard_order: false });
+    expect(fromShopChanges({ storeName: 'X', whatsappNumber: '+213661000000' })).toEqual({ store_name: 'X', whatsapp_number: '+213661000000' });
+    expect(fromWilayaChanges({ homePrice: 400, available: false })).toEqual({ home_price: 400, available: false });
   });
 });

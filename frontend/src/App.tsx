@@ -1,13 +1,21 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { getShop, listProducts, listWilayas } from './api/endpoints';
 import { getBaseUrl } from './api/http';
 import { useResource } from './api/useResource';
-import AdminInterimNotice from './components/AdminInterimNotice';
+import ChunkErrorBoundary from './components/ChunkErrorBoundary';
 import LandingPage from './components/LandingPage';
 import { LoadErrorScreen, LoadingScreen } from './components/StatusScreens';
 
 // Fail fast on a misconfigured production build (VITE_API_URL missing) instead of on the first click.
 getBaseUrl();
+
+// The admin is loaded only when someone opens #admin, so customers don't download it.
+const AdminApp = lazy(() => import('./components/admin/AdminApp'));
+
+// One-time cleanup: the old localStorage-only version kept demo data under these keys (owner confirmed: demo only).
+for (const key of ['dz_shop_products', 'dz_shop_orders', 'dz_shop_config', 'dz_shop_wilayas']) {
+  try { localStorage.removeItem(key); } catch { /* storage unavailable: nothing to clean */ }
+}
 
 type View = 'store' | 'admin';
 const viewFromHash = (): View => (window.location.hash === '#admin' ? 'admin' : 'store');
@@ -39,7 +47,15 @@ export default function App() {
   const goToStore = () => { window.location.hash = ''; setView('store'); };
   const goToAdmin = () => { window.location.hash = 'admin'; setView('admin'); };
 
-  if (view === 'admin') return <AdminInterimNotice onBack={goToStore} />;
+  if (view === 'admin') {
+    return (
+      <ChunkErrorBoundary>
+        <Suspense fallback={<LoadingScreen slow={false} />}>
+          <AdminApp onBackToStore={goToStore} />
+        </Suspense>
+      </ChunkErrorBoundary>
+    );
+  }
   if (!store.data && store.error) return <LoadErrorScreen message={store.error.message} onRetry={store.reload} />;
   if (!store.data) return <LoadingScreen slow={store.slow} />;
 
