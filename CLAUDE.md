@@ -1,6 +1,6 @@
 # CLAUDE.md — Accessory Store (monorepo)
 
-Algerian phone-accessories shop (cash on delivery, 58 wilayas): `backend/` is the FastAPI + PostgreSQL API, `frontend/` the React storefront and admin dashboard (Arabic, RTL), `docs/` is shared (ADRs, `docs/openapi.json` contract).
+Algerian phone-accessories shop (cash on delivery, 69 wilayas): `backend/` is the FastAPI + PostgreSQL API, `frontend/` the React storefront and admin dashboard (Arabic, RTL), `docs/` is shared (ADRs, `docs/openapi.json` contract).
 The storefront and the admin dashboard both run on the API (ADR-0003; layout in ADR-0002). The admin signs in with email + password (JWT in `sessionStorage`, 8 h).
 
 ## Backend stack

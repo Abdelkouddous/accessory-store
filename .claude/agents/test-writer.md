@@ -15,7 +15,7 @@ You write tests for the Accessory Store API. Read `CLAUDE.md` and `backend/tests
 ## How to write tests here
 - Use the fixtures: `client` (TestClient on a rolled-back transaction), `admin_headers`, `order_payload`, `db`. Don't create engines or sessions yourself.
 - Test **behaviour through the HTTP API**, not internals, unless you're testing a pure function (e.g. `normalize_dz_phone`, `ALLOWED_TRANSITIONS`).
-- For every endpoint or rule: the happy path, **each error status it can return** (401/403/404/409/422), and boundaries (min/max lengths, 0/1/20/21 quantities, wilaya 1/58/59).
+- For every endpoint or rule: the happy path, **each error status it can return** (401/403/404/409/422), and boundaries (min/max lengths, 0/1/20/21 quantities, wilaya 1/69/70).
 - Money: assert exact integers (`subtotal`, `shipping_fee`, `total_amount`).
 - Use `pytest.mark.parametrize` for input variants; keep test names descriptive (`test_<what>_<expected>`).
 - Put tests in the file for the module (`test_orders.py`, `test_admin.py`, `test_catalog_and_shipping.py`) or a new `test_<module>.py`.

@@ -10,7 +10,7 @@ from app.modules.shipping.schemas import ShippingQuote, WilayaOut, WilayaUpdate
 router = APIRouter(prefix="/shipping", tags=["Shipping"])
 admin_router = APIRouter(prefix="/admin/shipping", tags=["Admin · Shipping"])
 
-WilayaCode = Annotated[int, Path(ge=1, le=58, description="Wilaya code, 1–58")]
+WilayaCode = Annotated[int, Path(ge=1, le=69, description="Wilaya code, 1–69")]
 
 
 def get_wilaya_or_404(db: DbDep, code: int) -> Wilaya:
@@ -31,7 +31,7 @@ def list_wilayas(db: DbDep, available_only: bool = True) -> list[Wilaya]:
 @router.get("/quote", response_model=ShippingQuote, summary="Delivery fee for a wilaya")
 def quote(
     db: DbDep,
-    wilaya_code: Annotated[int, Query(ge=1, le=58)],
+    wilaya_code: Annotated[int, Query(ge=1, le=69)],
     shipping_type: ShippingType = ShippingType.home,
 ) -> ShippingQuote:
     wilaya = get_wilaya_or_404(db, wilaya_code)

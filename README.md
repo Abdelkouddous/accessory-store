@@ -2,7 +2,7 @@
 
 # Accessory Store
 
-An Algerian phone-accessories shop with cash-on-delivery: a React storefront and admin dashboard (Arabic, right-to-left) and a FastAPI + PostgreSQL API with delivery pricing for all 58 wilayas.
+An Algerian phone-accessories shop with cash-on-delivery: a React storefront and admin dashboard (Arabic, right-to-left) and a FastAPI + PostgreSQL API with delivery pricing for all 69 wilayas.
 
 | Folder | What | Details |
 |---|---|---|

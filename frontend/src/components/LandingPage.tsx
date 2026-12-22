@@ -196,7 +196,7 @@ export default function LandingPage({
       {/* Top Banner (Algerian focus) */}
       <div className="bg-indigo-950 text-white py-2 px-4 text-center text-xs sm:text-sm font-medium tracking-wide shadow-sm z-50 relative flex items-center justify-center gap-2">
         <Sparkles size={16} className="animate-pulse text-indigo-400" />
-        <span>توصيل سريع لـ 58 ولاية 🇩🇿 والدفع عند الاستلام يد بيد!</span>
+        <span>توصيل سريع لـ 69 ولاية 🇩🇿 والدفع عند الاستلام يد بيد!</span>
       </div>
 
       {/* Modern Elegant Header */}
@@ -380,7 +380,7 @@ export default function LandingPage({
               <div className="space-y-1 text-right">
                 <h3 className="text-base font-bold text-slate-900">توصيل سريع لكل الولايات</h3>
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                  توصيل آمن إلى 58 ولاية جزائرية، سواء لباب المنزل أو لمكتب شركة الشحن في ولايتك بأسعار مدروسة وتنافسية للغاية.
+                  توصيل آمن إلى 69 ولاية جزائرية، سواء لباب المنزل أو لمكتب شركة الشحن في ولايتك بأسعار مدروسة وتنافسية للغاية.
                 </p>
               </div>
             </div>

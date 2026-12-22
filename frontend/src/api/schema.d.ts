@@ -972,7 +972,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Wilaya code, 1–58 */
+                /** @description Wilaya code, 1–69 */
                 code: number;
             };
             cookie?: never;

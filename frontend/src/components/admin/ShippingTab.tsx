@@ -3,7 +3,7 @@ import { listWilayas, updateWilaya } from '../../api/endpoints';
 import type { ApiWilaya } from '../../api/types';
 import { Card, ErrorBox, errorText, ghostButtonClass, inputClass, Spinner } from './ui';
 
-/** Delivery prices per wilaya (all 58, including unavailable ones). */
+/** Delivery prices per wilaya (all 69, including unavailable ones). */
 export default function ShippingTab() {
   const [wilayas, setWilayas] = useState<ApiWilaya[]>();
   const [error, setError] = useState<string>();

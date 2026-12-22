@@ -30,7 +30,7 @@ class OrderItemIn(BaseModel):
 class OrderCreate(BaseModel):
     customer_name: str = Field(min_length=2, max_length=120, examples=["Yacine Benmeradi"])
     customer_phone: str = Field(examples=["0550 12 34 56"])
-    wilaya_code: int = Field(ge=1, le=58, examples=[16])
+    wilaya_code: int = Field(ge=1, le=69, examples=[16])
     commune: str = Field(min_length=2, max_length=120, examples=["Sidi M'Hamed"])
     shipping_type: ShippingType = ShippingType.home
     items: list[OrderItemIn] = Field(min_length=1, max_length=20)

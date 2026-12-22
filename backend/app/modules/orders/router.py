@@ -55,7 +55,7 @@ def list_orders(
     db: DbDep,
     _: AdminDep,
     status_: Annotated[OrderStatus | None, Query(alias="status")] = None,
-    wilaya_code: Annotated[int | None, Query(ge=1, le=58)] = None,
+    wilaya_code: Annotated[int | None, Query(ge=1, le=69)] = None,
     q: Annotated[str | None, Query(max_length=100, description="Order number, customer name or phone")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
