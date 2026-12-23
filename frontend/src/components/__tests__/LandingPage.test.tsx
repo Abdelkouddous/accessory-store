@@ -44,6 +44,12 @@ describe('normalizePhone (mirrors the API rule)', () => {
   it.each(['12345', '0450123456', '05501234567', '+33612345678'])('rejects %s', (raw) => expect(normalizePhone(raw)).toBeNull());
 });
 
+it('shows no ratings or review counts: the store has no review data', () => {
+  renderStore();
+  expect(document.body.textContent).not.toMatch(/\b[45]\.\d\b|رأي|تقييم/);
+  expect(document.querySelector('.lucide-star')).toBeNull();
+});
+
 describe('LandingPage checkout', () => {
   it('shows an estimated total from the API catalog price and wilaya fee, labelled as an estimate', async () => {
     const user = userEvent.setup();
