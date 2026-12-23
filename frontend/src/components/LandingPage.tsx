@@ -340,8 +340,8 @@ export default function LandingPage({
                 className="relative bg-white p-4 sm:p-6 rounded-3xl shadow-xl border border-slate-100 max-w-sm sm:max-w-md"
               >
                 <img 
-                  src="https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&q=80&w=600" 
-                  alt="Phone Accessory Showcase" 
+                  src="https://images.unsplash.com/photo-1535157412991-2ef801c1748b?auto=format&fit=crop&q=80&w=600" 
+                  alt="أغطية هواتف ملونة" 
                   className="rounded-2xl object-cover aspect-[4/3] w-full"
                   referrerPolicy="no-referrer"
                 />
