@@ -1,6 +1,6 @@
 # Upwork portfolio entry: Accessory Store (full stack)
 
-Status: **published on Upwork** (2026-12-22), first in the portfolio.
+Status: **published on Upwork** (2026-12-22), updated for 69 wilayas (2026-12-23).
 
 ## Title (≤ 70 characters)
 Cash-on-Delivery E-commerce: React Storefront + FastAPI + PostgreSQL
