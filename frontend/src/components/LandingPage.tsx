@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  ShoppingBag, Truck, Shield, Star, MapPin, Phone, 
+  ShoppingBag, Truck, Shield, MapPin, Phone, 
   Check, ChevronRight, X, Sparkles, ShoppingCart, AlertCircle, Eye
 } from 'lucide-react';
 import { placeOrder } from '../api/endpoints';
@@ -356,12 +356,6 @@ export default function LandingPage({
                     <div className="text-xs font-extrabold text-slate-800">التوصيل في 24-48 ساعة</div>
                   </div>
                 </div>
-
-                <div className="absolute -top-4 -left-4 bg-white p-3 rounded-2xl shadow-xl border border-slate-100 flex items-center gap-1">
-                  <Star size={16} className="text-indigo-500 fill-indigo-500" />
-                  <span className="text-xs font-extrabold text-slate-800 font-mono">4.9/5.0</span>
-                  <span className="text-[10px] text-slate-400 font-bold">(150+ رأي)</span>
-                </div>
               </motion.div>
             </div>
 
@@ -497,16 +491,6 @@ export default function LandingPage({
                     >
                       {product.title}
                     </h3>
-                    
-                    {/* Stars */}
-                    <div className="flex items-center gap-0.5 text-indigo-500">
-                      <Star size={12} className="fill-indigo-500 text-indigo-500" />
-                      <Star size={12} className="fill-indigo-500 text-indigo-500" />
-                      <Star size={12} className="fill-indigo-500 text-indigo-500" />
-                      <Star size={12} className="fill-indigo-500 text-indigo-500" />
-                      <Star size={12} className="fill-indigo-500 text-indigo-500" />
-                      <span className="text-[10px] text-slate-400 font-medium mr-1.5 font-mono">5.0</span>
-                    </div>
                   </div>
 
                   {/* Pricing and Button */}
