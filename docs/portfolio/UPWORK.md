@@ -1,6 +1,6 @@
 # Upwork portfolio entry: Accessory Store (full stack)
 
-Status: **published on Upwork** (2026-12-22), first in the portfolio.
+Status: **published on Upwork** (2026-12-22), updated for 69 wilayas (2026-12-23).
 
 ## Title (≤ 70 characters)
 Cash-on-Delivery E-commerce: React Storefront + FastAPI + PostgreSQL
@@ -15,12 +15,12 @@ Turn a browser-only Algerian phone-accessories store (products, orders and an ad
 Rebuilt a browser-only Arabic phone-accessories store as a full-stack cash-on-delivery shop.
 
 - Server-side pricing: the browser sends only product ids and quantities
-- Delivery fees for all 58 wilayas, home or stop-desk
+- Delivery fees for all 69 wilayas, home or stop-desk
 - Mobile-first Arabic (RTL) storefront in React + TypeScript
 - Admin with secure login, cash to collect, order search and valid status steps only
 - FastAPI + PostgreSQL API with interactive docs
 
-Verified with 51 API tests, 108 UI tests, an end-to-end order test and CI on every pull request. Runs in Docker, with a Render blueprint. Screens show sample data.
+Verified with 53 API tests, 108 UI tests, an end-to-end order test and CI on every pull request. Runs in Docker, with a Render blueprint. Screens show sample data.
 
 ## Skills (5)
 React · FastAPI · PostgreSQL · TypeScript · Docker
@@ -40,7 +40,6 @@ All images are 3200×2400 PNG (4:3), about 2 MB or less each, rendered from `src
 Leave empty until the app is deployed on Render. The GitHub repo is private.
 
 ## Honesty notes
-- Frame 4 says a timed-out order is "never sent twice"; precisely, the app never re-sends it automatically. Correct it at the next upload.
-- Every number comes from the repo on `main`: 58 wilayas, 20 endpoints, 51 + 108 + 1 tests.
+- Every number comes from the repo on `main`: 69 wilayas, 20 endpoints, 53 + 108 + 1 tests.
 - Screens show **sample data** (fake customers created through the API); the cover says so.
 - The storefront/admin connection was merged to `main` in PRs #5–#7 before publishing.

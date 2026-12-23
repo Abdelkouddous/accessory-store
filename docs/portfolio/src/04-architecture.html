@@ -24,7 +24,7 @@ code{font:600 18px/1.6 'JetBrains Mono',monospace}
    <div style="margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="st" style="color:#fbbf24">pending</span>→<span class="st" style="color:#60a5fa">shipped</span>→<span class="st" style="color:#4ade80">completed</span></div>
    <div style="margin-top:14px;display:flex;align-items:center;gap:14px"><span style="color:var(--mut);font:500 19px Inter">pending or shipped →</span><span class="st" style="color:#f87171">cancelled</span></div>
    <p>Anything else returns 409. Admin buttons and tests read the same rule table.</p></div>
-  <div class="box"><h3>Built for slow first loads</h3><p>The free host sleeps; the store shows "waking up", and an order that times out is never sent twice.</p></div>
+  <div class="box"><h3>Built for slow first loads</h3><p>The free host sleeps; the store shows "waking up", and a timed-out order is never re-sent automatically.</p></div>
  </div>
 </div>
 </body></html>
