@@ -62,13 +62,11 @@ A public demo that needs no backend: the same UI on an in-browser copy of the AP
 
 ```bash
 npm --prefix frontend ci
-npm install -g firebase-tools
-firebase login
-firebase projects:create <project-id>            # once; ids are unique across Firebase
-firebase deploy --only hosting --project <project-id>
+npx -y firebase-tools login
+npx -y firebase-tools deploy --only hosting
 ```
 
-The deploy command builds the demo first and publishes it at `https://<project-id>.web.app`. Demo admin: `demo@example.com` / `demo1234` at `/#admin`. The real store never uses this mode.
+The project (`accessory-store-2c089`) is set in `.firebaserc`. The deploy command builds the demo first and publishes it at https://accessory-store-2c089.web.app. Demo admin: `demo@example.com` / `demo1234` at `/#admin`. The real store never uses this mode.
 
 ## Working with Claude Code
 
