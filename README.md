@@ -56,6 +56,20 @@ CI (`.github/workflows/ci.yml`) runs both as separate jobs, `backend` and `front
 
 `render.yaml` creates a Postgres database, the API as a Docker web service, and the storefront as a static site. After the first deploy, set `CORS_ORIGINS` on the API to the storefront URL and `VITE_API_URL` on the storefront to the API URL. `VITE_API_URL` is baked in at build time, so trigger a manual deploy of `accessory-store-web` after setting it.
 
+### Portfolio demo (Firebase Hosting, free)
+
+A public demo that needs no backend: the same UI on an in-browser copy of the API, with sample data kept in the visitor's browser. It is clearly labelled, sends no orders and blocks WhatsApp. Why: [ADR-0004](docs/adr/0004-firebase-portfolio-demo.md).
+
+```bash
+npm --prefix frontend ci
+npm install -g firebase-tools
+firebase login
+firebase projects:create <project-id>            # once; ids are unique across Firebase
+firebase deploy --only hosting --project <project-id>
+```
+
+The deploy command builds the demo first and publishes it at `https://<project-id>.web.app`. Demo admin: `demo@example.com` / `demo1234` at `/#admin`. The real store never uses this mode.
+
 ## Working with Claude Code
 
 `CLAUDE.md` holds the rules for both apps, and `.claude/agents/` has six agents (architect, reviewer, test writer, migration guard, API contract keeper, UI/UX designer). Decisions are recorded in [`docs/adr/`](docs/adr/).
