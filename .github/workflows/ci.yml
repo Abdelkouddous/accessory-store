@@ -52,3 +52,8 @@ jobs:
       - run: npm run lint   # tsc --noEmit
       - run: npm test
       - run: npm run build
+        env:
+          VITE_API_URL: https://api.example.com
+      - name: No demo code in the normal build
+        run: "! grep -rlE 'accessory_demo|demo[.]invalid|demo1234' dist"
+      - run: npm run build:demo   # portfolio demo (ADR-0004)

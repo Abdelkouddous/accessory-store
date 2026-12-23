@@ -46,6 +46,7 @@ Vite 6 · React 19 · TypeScript · Tailwind 4 · `motion` · `lucide-react`. No
 - API base URL comes from `VITE_API_URL`. **No secrets in `VITE_*`**: they are bundled into public JS. Admin auth = JWT from `POST /api/v1/auth/login`, never a PIN.
 - Types must match `docs/openapi.json` (API uses snake_case; map at the API-client boundary, don't rename API fields).
 - All API calls go through `frontend/src/api/` (`endpoints.ts`); types come from `npm run gen:api` (never edit `schema.d.ts`). POST/PATCH/DELETE are never retried.
+- `src/demo/` is the public portfolio demo (`npm run build:demo`, ADR-0004): an in-browser copy of the API. Change it when an API rule changes; never import it outside `main.tsx`'s demo branch.
 - Check before finishing: `npm --prefix frontend run lint && npm --prefix frontend test && npm --prefix frontend run build`.
 
 ## Conventions
