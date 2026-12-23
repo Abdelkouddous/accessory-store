@@ -10,7 +10,7 @@ export type Order = S['OrderOut'];
 export type Shop = S['ShopSettingsOut'];
 export interface DemoState { shop: Shop; products: Product[]; wilayas: Wilaya[]; orders: Order[] }
 
-const KEY = 'accessory_demo_v1';
+const KEY = 'accessory_demo_v2'; // change it when the sample data changes, or returning visitors keep the old data
 
 /** Not a secret: shown in the banner, and it only opens the visitor's own sample data. */
 export const DEMO_ADMIN = { email: 'demo@example.com', password: 'demo1234' };
