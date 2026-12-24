@@ -28,6 +28,9 @@ export const MESSAGES = {
   badStatus: 'لا يمكن تغيير حالة هذا الطلب بهذه الطريقة',
   slugTaken: 'الرابط المختصر (slug) مستخدم من قبل',
   invalid: 'بعض البيانات غير صحيحة، يرجى المراجعة',
+  tooManyOrders: 'وصلنا عدد كبير من الطلبات من هذا الرقم أو الاتصال، ولم يُسجَّل هذا الطلب. أعد المحاولة لاحقاً.',
+  tooManyLogins: 'محاولات دخول كثيرة، انتظر 15 دقيقة ثم أعد المحاولة',
+  tooMany: 'طلبات كثيرة، انتظر قليلاً ثم أعد المحاولة',
   server: 'حدث خطأ في الخادم، أعد المحاولة بعد قليل',
   generic: 'حدث خطأ غير متوقع، أعد المحاولة',
 } as const;
@@ -91,6 +94,10 @@ export function toApiError(status: number, body: unknown, context: ErrorContext)
         : /units per product/i.test(text) ? 'items'
         : undefined);
     return new ApiError(422, (field && FIELD_MESSAGES[field]) || MESSAGES.invalid, field, detail);
+  }
+  if (status === 429) {
+    const message = context === 'order' ? MESSAGES.tooManyOrders : context === 'login' ? MESSAGES.tooManyLogins : MESSAGES.tooMany;
+    return new ApiError(429, message, undefined, detail);
   }
   if (status >= 500) return new ApiError(status, MESSAGES.server, undefined, detail);
   return new ApiError(status, MESSAGES.generic, undefined, detail);

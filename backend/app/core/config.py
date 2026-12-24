@@ -26,6 +26,20 @@ class Settings(BaseSettings):
     # Comma-separated list of browser origins allowed to call the API.
     cors_origins: str = "http://localhost:3000"
 
+    # Rate limits (ADR-0005). Per address is generous: Algerian mobile customers often share one public IP.
+    login_attempts_per_15_min: int = Field(default=10, ge=1)
+    orders_per_ip_per_10_min: int = Field(default=15, ge=1)
+    orders_per_phone_per_hour: int = Field(default=3, ge=1)
+
+    # Telegram alert for each new order. Leave both empty to turn it off.
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+
+    @field_validator("telegram_bot_token", "telegram_chat_id")
+    @classmethod
+    def _trim(cls, v: str) -> str:
+        return v.strip()
+
     @field_validator("database_url")
     @classmethod
     def _use_psycopg_driver(cls, v: str) -> str:
@@ -34,6 +48,10 @@ class Settings(BaseSettings):
             if v.startswith(prefix):
                 return "postgresql+psycopg://" + v[len(prefix):]
         return v
+
+    @property
+    def telegram_enabled(self) -> bool:
+        return bool(self.telegram_bot_token and self.telegram_chat_id)
 
     @property
     def cors_origin_list(self) -> list[str]:

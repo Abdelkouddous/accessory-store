@@ -13,6 +13,9 @@ describe('toApiError', () => {
     [409, 'status', MESSAGES.badStatus],
     [409, 'product', MESSAGES.slugTaken],
     [409, 'order', MESSAGES.outOfStock],
+    [429, 'order', MESSAGES.tooManyOrders],
+    [429, 'login', MESSAGES.tooManyLogins],
+    [429, 'admin', MESSAGES.tooMany],
     [500, 'public', MESSAGES.server],
     [418, 'public', MESSAGES.generic],
   ] as const)('%i in %s context → Arabic message', (status, context, message) => {
