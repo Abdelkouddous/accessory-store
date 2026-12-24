@@ -46,7 +46,7 @@ make web          # storefront on :3000 (another terminal)
 ## Checks
 
 ```bash
-make test         # backend: pytest on real Postgres (51 tests), contract + migration-drift checks
+make test         # backend: pytest on real Postgres, contract + migration-drift checks
 make web-check    # frontend: TypeScript type check + production build
 ```
 
@@ -54,13 +54,25 @@ CI (`.github/workflows/ci.yml`) runs both as separate jobs, `backend` and `front
 
 ## Deploy
 
-`render.yaml` creates a Postgres database, the API as a Docker web service, and the storefront as a static site. After the first deploy, set `CORS_ORIGINS` on the API to the storefront URL and `VITE_API_URL` on the storefront to the API URL. `VITE_API_URL` is baked in at build time, so trigger a manual deploy of `accessory-store-web` after setting it.
+`render.yaml` creates the API (Docker) and the storefront (static site). The database is an outside Postgres, [Neon](https://neon.com) for example ([ADR-0006](docs/adr/0006-external-postgres.md)).
+
+1. **Database:** create a Neon project in **AWS Europe (Frankfurt)**. Under *Connect*, turn **connection pooling off** and copy the string that starts with `postgresql://`.
+2. **Render:** *New → Blueprint*, pick this repo, and fill in:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | the Neon string |
+   | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | your own; the API refuses to start with the default password |
+   | `CORS_ORIGINS` | the storefront URL, without a final `/` |
+   | `VITE_API_URL` | the API URL, without a final `/` |
+   | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional, see "Order alerts" |
+
+3. **Check the URLs** Render really gave you. If they differ, correct `CORS_ORIGINS` and `VITE_API_URL`, then redeploy `accessory-store-web`: `VITE_API_URL` is baked in at build time.
 
 Before real customers use it:
 
-1. Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (the API refuses to start with the default password).
-2. **Database:** Render's free Postgres expires after 30 days. Use a paid plan or another provider with backups for a real shop.
-3. In the admin, replace the sample products, check the delivery prices, then save your own WhatsApp number and turn WhatsApp on. In production it starts **off**, because the seeded number is a placeholder.
+1. In the admin, replace the sample products, check the delivery prices, then save your own WhatsApp number and turn WhatsApp on. In production it starts **off**, because the seeded number is a placeholder.
+2. **Back up the orders.** Neon's free plan can only go back a few hours. Run `pg_dump "<DATABASE_URL>" > backup.sql` regularly and keep the file private (it holds customer data), or move to a paid plan.
 
 Production never gets demo orders, even with `SEED_DEMO_ORDERS=true`.
 
