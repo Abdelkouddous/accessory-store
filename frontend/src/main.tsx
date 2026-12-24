@@ -1,6 +1,7 @@
 import {StrictMode, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import {initLang} from './i18n';
 import './index.css';
 
 function render(banner: ReactNode = null) {
@@ -19,5 +20,6 @@ if (import.meta.env.VITE_DEMO_MODE === 'true') {
     render(<DemoBanner />);
   });
 } else {
+  initLang('ar');
   render();
 }

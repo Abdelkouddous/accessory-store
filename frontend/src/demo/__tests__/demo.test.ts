@@ -1,12 +1,14 @@
 // The demo is driven through the real API client, so paths, types and Arabic errors are checked too.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import * as api from '../../api/endpoints';
 import { MESSAGES } from '../../api/errors';
 import { configureHttp } from '../../api/http';
 import { createDemoFetch } from '../demoFetch';
+import { setLang } from '../../i18n';
 import { DEMO_ADMIN, resetState } from '../state';
+import { SAMPLE } from '../translations';
 
 let token: string | null = null;
 const signIn = async () => { token = (await api.login(DEMO_ADMIN.email, DEMO_ADMIN.password)).access_token; };
@@ -107,4 +109,31 @@ test('reset brings the sample data back', async () => {
   expect((await api.listOrders()).total).toBe(total + 1);
   resetState();
   expect((await api.listOrders()).total).toBe(total);
+});
+
+describe.each(['en'] as const)('sample content in %s', (lang) => {
+  beforeEach(() => setLang(lang));
+  afterEach(() => { setLang('ar'); localStorage.removeItem('lang'); });
+  const arabic = /\p{Script=Arabic}/u;
+
+  test('every sample text is translated in what the visitor sees', async () => {
+    await signIn();
+    expect(JSON.stringify(await api.getShop()).replace('دج', '')).not.toMatch(arabic);
+    expect(JSON.stringify(await api.listProducts({ limit: 100 }))).not.toMatch(arabic);
+    const orders = (await api.listOrders()).items.map(({ wilayaName: _, ...o }) => o); // the UI looks the wilaya up by code
+    expect(orders).toHaveLength(4);
+    expect(JSON.stringify(orders)).not.toMatch(arabic);
+    for (const [slug, p] of Object.entries(SAMPLE[lang].products)) {
+      expect([slug, p.features.length]).toEqual([slug, 4]);
+    }
+  });
+
+  test('search works on the translated names, and saved data stays in Arabic', async () => {
+    await signIn();
+    expect((await api.listOrders({ q: 'benmeradi' })).total).toBe(1);
+    const [product] = (await api.listProducts({ limit: 100 })).items;
+    await api.updateProduct(product.id, { price: 2500 });
+    setLang('ar');
+    expect((await api.listProducts({ limit: 100 })).items[0]).toMatchObject({ price: 2500, title: expect.stringMatching(arabic) });
+  });
 });

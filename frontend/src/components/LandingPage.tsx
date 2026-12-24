@@ -7,7 +7,9 @@ import {
 import { placeOrder } from '../api/endpoints';
 import { ApiError, MESSAGES } from '../api/errors';
 import { formatDzd } from '../api/format';
+import { orderWilaya, useI18n, wilayaName } from '../i18n';
 import type { ApiOrder, ApiProduct, ApiShop, ApiWilaya } from '../api/types';
+import LanguageSwitcher from './LanguageSwitcher';
 
 type Product = ApiProduct;
 
@@ -21,6 +23,7 @@ export function normalizePhone(raw: string): string | null {
 }
 
 const MAX_QUANTITY = 20;
+const CATEGORY_IDS = ['all', 'cases', 'chargers', 'headphones', 'protection'];
 
 interface LandingPageProps {
   products: Product[];
@@ -38,6 +41,7 @@ export default function LandingPage({
   onGoToAdmin,
   onReload,
 }: LandingPageProps) {
+  const { t } = useI18n();
   // Ordering mode comes from the shop settings (ADR-0003 §5).
   const whatsAppOnly = !config.allowDashboardOrder && config.allowWhatsAppOrder;
   const orderingClosed = !config.allowDashboardOrder && !config.allowWhatsAppOrder;
@@ -62,14 +66,7 @@ export default function LandingPage({
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Categories list
-  const categories = [
-    { id: 'all', nameAr: 'الكل' },
-    { id: 'cases', nameAr: 'أغطية وهواتف' },
-    { id: 'chargers', nameAr: 'شواحن وكوابل' },
-    { id: 'headphones', nameAr: 'سماعات وصوتيات' },
-    { id: 'protection', nameAr: 'حماية الشاشة' }
-  ];
+  const categoryName = (id: string) => t.categories[id] ?? id;
 
   // Filtered products
   const filteredProducts = products.filter(p => {
@@ -111,35 +108,36 @@ export default function LandingPage({
     e.preventDefault();
     if (submitting || !cart) return;
     if (!selectedWilaya) {
-      setFormError('التوصيل غير متاح حالياً، تواصل معنا عبر واتساب');
+      setFormError(t.checkout.noDelivery);
       return;
     }
 
     if (!customerName.trim()) {
-      setFormError('الرجاء إدخال الاسم الكامل');
+      setFormError(t.checkout.nameRequired);
       return;
     }
     const phone = normalizePhone(customerPhone);
     if (!phone) {
-      setFormError('رقم الهاتف غير صحيح (مثال: 0550 12 34 56)');
+      setFormError(t.fieldErrors.customer_phone);
       return;
     }
     if (!commune.trim()) {
-      setFormError('الرجاء إدخال اسم البلدية');
+      setFormError(t.checkout.communeRequired);
       return;
     }
     setFormError('');
 
     if (whatsAppOnly) {
       // Online ordering is closed: no API call (it would answer 403). The seller confirms the price.
-      const text = `*طلب جديد من المتجر: ${config.storeName}* 🛍️\n\n` +
-        `*الاسم:* ${customerName.trim()}\n*الهاتف:* ${phone}\n` +
-        `*الولاية:* ${selectedWilaya.code} - ${selectedWilaya.nameAr} (${selectedWilaya.nameFr})\n*البلدية:* ${commune.trim()}\n` +
-        `*طريقة الشحن:* ${shippingType === 'home' ? 'توصيل للمنزل' : 'استلام من المكتب (StopDesk)'}\n` +
-        `-----------------------------\n*المنتج:* ${cart.product.title}\n*الكمية:* ${cart.quantity}\n` +
-        `*المجموع التقديري:* ${formatDzd(totalAmount)} (السعر التقديري، سيؤكده البائع)\n` +
-        (orderNotes.trim() ? `*ملاحظات:* ${orderNotes.trim()}\n` : '') +
-        `\n🚚 *الدفع عند الاستلام*`;
+      const w = t.whatsapp;
+      const text = `*${w.newOrder(config.storeName)}* 🛍️\n\n` +
+        `*${w.name}:* ${customerName.trim()}\n*${w.phone}:* ${phone}\n` +
+        `*${w.wilaya}:* ${selectedWilaya.code} - ${selectedWilaya.nameAr} (${selectedWilaya.nameFr})\n*${w.commune}:* ${commune.trim()}\n` +
+        `*${w.shipping}:* ${w[shippingType]}\n` +
+        `-----------------------------\n*${w.product}:* ${cart.product.title}\n*${w.quantity}:* ${cart.quantity}\n` +
+        `*${w.estimatedTotal}:* ${formatDzd(totalAmount)} (${w.estimateNote})\n` +
+        (orderNotes.trim() ? `*${w.notes}:* ${orderNotes.trim()}\n` : '') +
+        `\n🚚 *${w.cod}*`;
       window.open(whatsAppUrl(text), '_blank', 'noopener');
       setShowCheckoutModal(false);
       return;
@@ -164,7 +162,7 @@ export default function LandingPage({
       setCommune('');
       setOrderNotes('');
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'حدث خطأ غير متوقع، أعد المحاولة');
+      setFormError(err instanceof ApiError ? err.message : MESSAGES.generic);
       // Out of stock or deleted product: refresh the catalog so it stops showing as buyable.
       if (err instanceof ApiError && (err.status === 409 || err.message === MESSAGES.productGone)) onReload?.();
     } finally {
@@ -174,66 +172,70 @@ export default function LandingPage({
 
   // Confirmation via WhatsApp, built ONLY from the server's order (number and amounts).
   const handleSendWhatsApp = (order: ApiOrder) => {
+    const w = t.whatsapp;
     const lines = order.items.map((i) =>
-      `*المنتج:* ${i.title}\n*الكمية:* ${i.quantity}\n*السعر:* ${formatDzd(i.unitPrice)}`).join('\n');
-    const text = `*طلب جديد من المتجر: ${config.storeName}* 🛍️\n\n` +
-      `*رقم الطلب:* ${order.number}\n*الاسم:* ${order.customerName}\n*الهاتف:* ${order.customerPhone}\n` +
-      `*الولاية:* ${order.wilayaName}\n*البلدية:* ${order.commune}\n` +
-      `*طريقة الشحن:* ${order.shippingType === 'home' ? 'توصيل للمنزل' : 'استلام من المكتب (StopDesk)'}\n` +
+      `*${w.product}:* ${i.title}\n*${w.quantity}:* ${i.quantity}\n*${w.price}:* ${formatDzd(i.unitPrice)}`).join('\n');
+    const text = `*${w.newOrder(config.storeName)}* 🛍️\n\n` +
+      `*${w.number}:* ${order.number}\n*${w.name}:* ${order.customerName}\n*${w.phone}:* ${order.customerPhone}\n` +
+      `*${w.wilaya}:* ${orderWilaya(order, wilayas)}\n*${w.commune}:* ${order.commune}\n` +
+      `*${w.shipping}:* ${w[order.shippingType]}\n` +
       `-----------------------------\n${lines}\n-----------------------------\n` +
-      `*تكلفة الشحن:* ${formatDzd(order.shippingFee)}\n*المجموع الإجمالي:* *${formatDzd(order.totalAmount)}*\n\n` +
-      `🚚 *الدفع عند الاستلام* (Algerian COD Order)`;
+      `*${w.delivery}:* ${formatDzd(order.shippingFee)}\n*${w.total}:* *${formatDzd(order.totalAmount)}*\n\n` +
+      `🚚 *${w.cod}* (Algerian COD Order)`;
     window.open(whatsAppUrl(text), '_blank', 'noopener');
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-600 selection:text-white" dir="rtl">
+    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-600 selection:text-white">
       {orderingClosed && (
         <div role="status" className="bg-amber-50 text-amber-800 border-b border-amber-200 py-2 px-4 text-center text-xs sm:text-sm font-bold">
-          الطلبات مغلقة حالياً، يمكنك التواصل معنا عبر واتساب
+          {t.store.closedNotice}
         </div>
       )}
       {/* Top Banner (Algerian focus) */}
       <div className="bg-indigo-950 text-white py-2 px-4 text-center text-xs sm:text-sm font-medium tracking-wide shadow-sm z-50 relative flex items-center justify-center gap-2">
         <Sparkles size={16} className="animate-pulse text-indigo-400" />
-        <span>توصيل سريع لـ 69 ولاية 🇩🇿 والدفع عند الاستلام يد بيد!</span>
+        <span>{t.store.topBanner}</span>
       </div>
 
       {/* Modern Elegant Header */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="p-2 sm:p-2.5 bg-indigo-600 rounded-xl text-white shadow-md shadow-indigo-600/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="shrink-0 p-2 sm:p-2.5 bg-indigo-600 rounded-xl text-white shadow-md shadow-indigo-600/10">
               <ShoppingBag size={22} className="sm:w-6 sm:h-6" />
             </div>
-            <span className="font-sans text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+            <span className="font-sans text-sm leading-tight line-clamp-2 sm:text-2xl font-black tracking-tight text-slate-900">
               {config.storeName}
             </span>
           </div>
 
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-            <a href="#hero" className="hover:text-indigo-600 transition-colors">الرئيسية</a>
-            <a href="#products" className="hover:text-indigo-600 transition-colors">منتجاتنا</a>
-            <a href="#benefits" className="hover:text-indigo-600 transition-colors">لماذا نحن؟</a>
-            <a href="#faq" className="hover:text-indigo-600 transition-colors">الأسئلة الشائعة</a>
+            <a href="#hero" className="hover:text-indigo-600 transition-colors">{t.store.nav.home}</a>
+            <a href="#products" className="hover:text-indigo-600 transition-colors">{t.store.nav.products}</a>
+            <a href="#benefits" className="hover:text-indigo-600 transition-colors">{t.store.nav.why}</a>
+            <a href="#faq" className="hover:text-indigo-600 transition-colors">{t.store.nav.faq}</a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+            <LanguageSwitcher />
             <a 
               href={`https://wa.me/${waDigits}`}
               target="_blank"
               rel="noreferrer" 
-              className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-indigo-600 bg-indigo-50 px-3.5 py-2 rounded-xl hover:bg-indigo-100 transition-all border border-indigo-100"
+              aria-label={t.store.whatsappUs}
+              className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-indigo-600 bg-indigo-50 px-2.5 sm:px-3.5 py-2 rounded-xl hover:bg-indigo-100 transition-all border border-indigo-100"
             >
               <Phone size={16} />
-              <span className="hidden sm:inline">اتصل بنا واتساب</span>
+              <span className="hidden sm:inline">{t.store.whatsappUs}</span>
             </a>
             
             <button 
               onClick={onGoToAdmin}
-              className="text-xs text-slate-400 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3 py-2 rounded-lg font-mono transition-all"
+              aria-label="Admin"
+              className="text-xs text-slate-400 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-2.5 sm:px-3 py-2 rounded-lg font-mono transition-all"
             >
-              Admin ⚙️
+              <span className="hidden sm:inline">Admin </span>⚙️
             </button>
           </div>
         </div>
@@ -246,7 +248,7 @@ export default function LandingPage({
           <div className="lg:grid lg:grid-cols-12 lg:gap-8 items-center">
             
             {/* Hero Text */}
-            <div className="text-center lg:text-right lg:col-span-7 space-y-6">
+            <div className="text-center lg:text-start lg:col-span-7 space-y-6">
               <motion.div 
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -254,7 +256,7 @@ export default function LandingPage({
                 className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-50 border border-indigo-100 rounded-full text-indigo-700 text-xs sm:text-sm font-semibold"
               >
                 <Sparkles size={14} className="text-indigo-600" />
-                <span>أفخم إكسسوارات الهواتف الأصلية في الجزائر</span>
+                <span>{t.store.hero.tag}</span>
               </motion.div>
 
               <motion.h1 
@@ -263,11 +265,11 @@ export default function LandingPage({
                 transition={{ duration: 0.5, delay: 0.1 }}
                 className="text-3xl sm:text-4xl lg:text-5xl font-sans font-extrabold tracking-tight text-slate-900 leading-tight"
               >
-                غيّر مظهر هاتفك ووفر له <br className="hidden sm:inline"/>
+                {t.store.hero.titleBefore} <br className="hidden sm:inline"/>
                 <span className="text-indigo-600 relative inline-block">
-                  أقصى درجات الحماية
+                  {t.store.hero.titleHighlight}
                   <span className="absolute left-0 right-0 bottom-1 sm:bottom-2 h-1.5 sm:h-2 bg-indigo-100 -z-10 rounded"></span>
-                </span> والأناقة!
+                </span> {t.store.hero.titleAfter}
               </motion.h1>
 
               <motion.p 
@@ -276,7 +278,7 @@ export default function LandingPage({
                 transition={{ duration: 0.5, delay: 0.2 }}
                 className="max-w-xl mx-auto lg:mx-0 text-base sm:text-lg text-slate-600 leading-relaxed font-normal"
               >
-                نقدم لكم تشكيلة مختارة بعناية من كوابل الشحن السريع، السماعات اللاسلكية ذات العزل العالي، والأغطية الجلدية الفاخرة المقاومة للصدمات. متوفرة الآن مع شحن سريع وآمن حتى باب دارك!
+                {t.store.hero.text}
               </motion.p>
 
               {/* CTAs */}
@@ -290,13 +292,13 @@ export default function LandingPage({
                   href="#products"
                   className="w-full sm:w-auto text-center font-sans font-bold text-white bg-indigo-600 px-8 py-4 rounded-2xl shadow-lg shadow-indigo-600/10 hover:bg-indigo-700 hover:shadow-xl transition-all hover:-translate-y-0.5"
                 >
-                  تسوق الآن واطلب تلفونك
+                  {t.store.hero.shopNow}
                 </a>
                 <a 
                   href="#benefits"
                   className="w-full sm:w-auto text-center font-sans font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-8 py-4 rounded-2xl transition-all"
                 >
-                  اكتشف مزايانا
+                  {t.store.hero.learnMore}
                 </a>
               </motion.div>
 
@@ -311,19 +313,19 @@ export default function LandingPage({
                   <div className="p-1.5 sm:p-2 bg-indigo-50 rounded-full text-indigo-600 mb-1.5 sm:mb-2">
                     <Truck size={18} />
                   </div>
-                  <span className="text-xs font-bold text-slate-900">توصيل لكامل الولايات</span>
+                  <span className="text-xs font-bold text-slate-900">{t.store.hero.badgeDelivery}</span>
                 </div>
                 <div className="flex flex-col items-center p-2.5 bg-slate-50 rounded-xl border border-slate-100">
                   <div className="p-1.5 sm:p-2 bg-indigo-50 rounded-full text-indigo-600 mb-1.5 sm:mb-2">
                     <Check size={18} />
                   </div>
-                  <span className="text-xs font-bold text-slate-900">الدفع عند الاستلام</span>
+                  <span className="text-xs font-bold text-slate-900">{t.store.hero.badgeCod}</span>
                 </div>
                 <div className="flex flex-col items-center p-2.5 bg-slate-50 rounded-xl border border-slate-100">
                   <div className="p-1.5 sm:p-2 bg-indigo-50 rounded-full text-indigo-600 mb-1.5 sm:mb-2">
                     <Shield size={18} />
                   </div>
-                  <span className="text-xs font-bold text-slate-900">ضمان المنتجات 100%</span>
+                  <span className="text-xs font-bold text-slate-900">{t.store.hero.badgeWarranty}</span>
                 </div>
               </motion.div>
             </div>
@@ -341,7 +343,7 @@ export default function LandingPage({
               >
                 <img 
                   src="https://images.unsplash.com/photo-1535157412991-2ef801c1748b?auto=format&fit=crop&q=80&w=600" 
-                  alt="أغطية هواتف ملونة" 
+                  alt={t.store.hero.imageAlt} 
                   className="rounded-2xl object-cover aspect-[4/3] w-full"
                   referrerPolicy="no-referrer"
                 />
@@ -352,8 +354,8 @@ export default function LandingPage({
                     <Truck size={18} className="animate-pulse" />
                   </div>
                   <div>
-                    <div className="text-[10px] text-slate-400 font-bold font-mono">LIVRAISON RAPIDE</div>
-                    <div className="text-xs font-extrabold text-slate-800">التوصيل في 24-48 ساعة</div>
+                    <div className="text-[10px] text-slate-400 font-bold font-mono">{t.store.hero.fastLabel}</div>
+                    <div className="text-xs font-extrabold text-slate-800">{t.store.hero.fastText}</div>
                   </div>
                 </div>
               </motion.div>
@@ -371,10 +373,10 @@ export default function LandingPage({
               <div className="p-3 bg-indigo-50 rounded-2xl text-indigo-600 shrink-0">
                 <Truck size={24} />
               </div>
-              <div className="space-y-1 text-right">
-                <h3 className="text-base font-bold text-slate-900">توصيل سريع لكل الولايات</h3>
+              <div className="space-y-1 text-start">
+                <h3 className="text-base font-bold text-slate-900">{t.store.benefits.delivery.title}</h3>
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                  توصيل آمن إلى 69 ولاية جزائرية، سواء لباب المنزل أو لمكتب شركة الشحن في ولايتك بأسعار مدروسة وتنافسية للغاية.
+                  {t.store.benefits.delivery.text}
                 </p>
               </div>
             </div>
@@ -383,10 +385,10 @@ export default function LandingPage({
               <div className="p-3 bg-indigo-50 rounded-2xl text-indigo-600 shrink-0">
                 <Shield size={24} />
               </div>
-              <div className="space-y-1 text-right">
-                <h3 className="text-base font-bold text-slate-900">ضمان الجودة وخدمة ما بعد البيع</h3>
+              <div className="space-y-1 text-start">
+                <h3 className="text-base font-bold text-slate-900">{t.store.benefits.quality.title}</h3>
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                  جميع منتجاتنا أصلية ومضمونة. إذا لم يعجبك المنتج أو وجدت به عيب مصنعي، يمكنك استبداله أو استرجاع أموالك بكل سهولة.
+                  {t.store.benefits.quality.text}
                 </p>
               </div>
             </div>
@@ -395,10 +397,10 @@ export default function LandingPage({
               <div className="p-3 bg-indigo-50 rounded-2xl text-indigo-600 shrink-0">
                 <Phone size={24} />
               </div>
-              <div className="space-y-1 text-right">
-                <h3 className="text-base font-bold text-slate-900">دعم فني متوفر ومحلي</h3>
+              <div className="space-y-1 text-start">
+                <h3 className="text-base font-bold text-slate-900">{t.store.benefits.support.title}</h3>
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                  فريق عمل جزائري يتحدث لهجتك بالكامل للإجابة على جميع تساؤلاتك ومساعدتك في اختيار الإكسسوار الأنسب لهاتفك ومتابعة طلبيتك.
+                  {t.store.benefits.support.text}
                 </p>
               </div>
             </div>
@@ -412,25 +414,25 @@ export default function LandingPage({
         {/* Title & Info */}
         <div className="text-center space-y-3 mb-10">
           <h2 className="text-2xl sm:text-3xl font-sans font-black text-slate-900 tracking-tight">
-            منتجاتنا الأكثر مبيعاً 🔥
+            {t.store.products.title}
           </h2>
           <p className="text-sm sm:text-base text-slate-500 max-w-xl mx-auto">
-            تصفح مجموعتنا الفاخرة واطلب الآن بضغطة زر. الكمية محدودة جداً!
+            {t.store.products.text}
           </p>
           
           {/* Categories Tab Navigation */}
           <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
-            {categories.map(category => (
+            {CATEGORY_IDS.map(id => (
               <button
-                key={category.id}
-                onClick={() => setSelectedCategory(category.id)}
+                key={id}
+                onClick={() => setSelectedCategory(id)}
                 className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                  selectedCategory === category.id
+                  selectedCategory === id
                     ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/10'
                     : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
                 }`}
               >
-                {category.nameAr}
+                {categoryName(id)}
               </button>
             ))}
           </div>
@@ -452,8 +454,8 @@ export default function LandingPage({
               >
                 {/* Discount Badge */}
                 {hasDiscount && (
-                  <div className="absolute top-3 right-3 z-10 bg-rose-500 text-white text-[11px] font-black px-2.5 py-1 rounded-lg shadow-sm font-mono animate-pulse">
-                    -{discountPercent}% خصم
+                  <div className="absolute top-3 start-3 z-10 bg-rose-500 text-white text-[11px] font-black px-2.5 py-1 rounded-lg shadow-sm font-mono animate-pulse">
+                    {t.store.products.discount(discountPercent)}
                   </div>
                 )}
 
@@ -461,7 +463,7 @@ export default function LandingPage({
                 {!product.inStock && (
                   <div className="absolute inset-0 bg-white/70 backdrop-blur-[1px] z-10 flex items-center justify-center">
                     <div className="bg-slate-900 text-white text-xs font-black px-4 py-2 rounded-xl">
-                      نفذت الكمية 🛑
+                      {t.store.products.soldOut}
                     </div>
                   </div>
                 )}
@@ -474,16 +476,16 @@ export default function LandingPage({
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     referrerPolicy="no-referrer"
                   />
-                  <div className="absolute bottom-3 left-3 bg-black/50 hover:bg-black/70 text-white p-2 rounded-xl backdrop-blur-sm transition-all" title="معاينة سريعة">
+                  <div className="absolute bottom-3 end-3 bg-black/50 hover:bg-black/70 text-white p-2 rounded-xl backdrop-blur-sm transition-all" title={t.store.products.quickView}>
                     <Eye size={16} />
                   </div>
                 </div>
 
                 {/* Product Content */}
                 <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                  <div className="space-y-1.5 text-right">
+                  <div className="space-y-1.5 text-start">
                     <span className="text-[10px] uppercase font-black tracking-wider text-indigo-600 font-mono">
-                      {categories.find(c => c.id === product.category)?.nameAr || product.category}
+                      {categoryName(product.category)}
                     </span>
                     <h3 
                       onClick={() => setSelectedProduct(product)}
@@ -512,7 +514,7 @@ export default function LandingPage({
                       }`}
                     >
                       <ShoppingCart size={16} />
-                      <span>اطلب الآن - الدفع عند الاستلام</span>
+                      <span>{t.store.products.orderNow}</span>
                     </button>
                   </div>
                 </div>
@@ -523,7 +525,7 @@ export default function LandingPage({
 
         {filteredProducts.length === 0 && (
           <div className="text-center py-12 text-slate-400">
-            لا توجد منتجات متوفرة حالياً في هذا القسم.
+            {t.store.products.empty}
           </div>
         )}
       </section>
@@ -532,34 +534,18 @@ export default function LandingPage({
       <section className="bg-slate-100 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-12">
           <div className="space-y-3">
-            <h2 className="text-2xl sm:text-3xl font-sans font-black text-slate-900">كيف أطلب منتجي؟ 📦</h2>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">خطوات بسيطة وسهلة جداً تفصلك عن استلاف طلبك</p>
+            <h2 className="text-2xl sm:text-3xl font-sans font-black text-slate-900">{t.store.how.title}</h2>
+            <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">{t.store.how.text}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3 relative z-10">
-              <div className="w-12 h-12 bg-indigo-600 rounded-full text-white font-mono text-lg font-black flex items-center justify-center mx-auto shadow-md">1</div>
-              <h3 className="text-base font-bold text-slate-900">اختر المنتج</h3>
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">اختر الإكسسوار المناسب لهاتفك واضغط على زر "اطلب الآن"</p>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3 relative z-10">
-              <div className="w-12 h-12 bg-indigo-600 rounded-full text-white font-mono text-lg font-black flex items-center justify-center mx-auto shadow-md">2</div>
-              <h3 className="text-base font-bold text-slate-900">املأ الاستمارة</h3>
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">أدخل اسمك الكامل ورقم هاتفك، واختر ولايتك لحساب سعر التوصيل تلقائياً</p>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3 relative z-10">
-              <div className="w-12 h-12 bg-indigo-600 rounded-full text-white font-mono text-lg font-black flex items-center justify-center mx-auto shadow-md">3</div>
-              <h3 className="text-base font-bold text-slate-900">نؤكد طلبك</h3>
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">سيتصل بك فريقنا هاتفياً لتأكيد العنوان وحجم هاتفك قبل إرسال الشحنة</p>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3 relative z-10">
-              <div className="w-12 h-12 bg-slate-900 rounded-full text-white font-mono text-lg font-black flex items-center justify-center mx-auto shadow-md">4</div>
-              <h3 className="text-base font-bold text-slate-900">استلم وادفع</h3>
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">يوصلك موزع الشحن حتى باب دارك، عاين طلبيتك ثم ادفع بأمان!</p>
-            </div>
+            {t.store.how.steps.map((step, i, all) => (
+              <div key={i} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3 relative z-10">
+                <div className={`w-12 h-12 ${i === all.length - 1 ? 'bg-slate-900' : 'bg-indigo-600'} rounded-full text-white font-mono text-lg font-black flex items-center justify-center mx-auto shadow-md`}>{i + 1}</div>
+                <h3 className="text-base font-bold text-slate-900">{step.title}</h3>
+                <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">{step.text}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -567,31 +553,17 @@ export default function LandingPage({
       {/* FAQ Section */}
       <section id="faq" className="py-16 max-w-4xl mx-auto px-4 sm:px-6">
         <div className="text-center space-y-3 mb-12">
-          <h2 className="text-2xl sm:text-3xl font-sans font-black text-slate-900">الأسئلة الشائعة 💬</h2>
-          <p className="text-xs sm:text-sm text-slate-500">كل ما تحتاج لمعرفته حول الدفع والشحن</p>
+          <h2 className="text-2xl sm:text-3xl font-sans font-black text-slate-900">{t.store.faq.title}</h2>
+          <p className="text-xs sm:text-sm text-slate-500">{t.store.faq.text}</p>
         </div>
 
         <div className="space-y-4">
-          <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-2 text-right">
-            <h3 className="text-base font-bold text-slate-900">كم يستغرق وصول الطلب؟</h3>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              يستغرق التوصيل عادةً من 24 إلى 48 ساعة للولايات الشمالية والوسطى، ومن 3 إلى 5 أيام للولايات الجنوبية والصحراوية الكبرى.
-            </p>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-2 text-right">
-            <h3 className="text-base font-bold text-slate-900">هل يمكنني معاينة المنتج قبل الدفع؟</h3>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              نعم، بكل تأكيد! نحن نشجع زبائننا الكرام على فتح الطرد ومعاينة جودة الإكسسوار ومطابقته لهاتفهم قبل تسليم المبلغ المالي لموزع شركة الشحن.
-            </p>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-2 text-right">
-            <h3 className="text-base font-bold text-slate-900">كيف أتصرف إذا وصلني منتج به عيب مصنعي؟</h3>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              اتصل بنا مباشرة عبر الواتساب أو برقمنا الهاتفي. سنوفر لك عملية استبدال مجانية تماماً في غضون 48 ساعة دون تحميلك أي تكاليف إضافية. رضاكم هو رأس مالنا!
-            </p>
-          </div>
+          {t.store.faq.items.map(({ q, a }) => (
+            <div key={q} className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-2 text-start">
+              <h3 className="text-base font-bold text-slate-900">{q}</h3>
+              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">{a}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -606,19 +578,19 @@ export default function LandingPage({
           </div>
 
           <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-            الوجهة الأولى لتسوق أفخم إكسسوارات الهواتف الذكية الأصلية في الجزائر. ضمان حقيقي، دعم متواصل، وتوصيل سريع لباب الدار.
+            {t.store.footer.text}
           </p>
 
           <div className="flex items-center justify-center gap-6 text-xs font-semibold">
-            <a href="#hero" className="hover:text-indigo-400 transition-colors">الرئيسية</a>
+            <a href="#hero" className="hover:text-indigo-400 transition-colors">{t.store.nav.home}</a>
             <span>•</span>
-            <a href="#products" className="hover:text-indigo-400 transition-colors">المنتجات</a>
+            <a href="#products" className="hover:text-indigo-400 transition-colors">{t.store.footer.products}</a>
             <span>•</span>
-            <a href="#benefits" className="hover:text-indigo-400 transition-colors">الضمان</a>
+            <a href="#benefits" className="hover:text-indigo-400 transition-colors">{t.store.footer.warranty}</a>
           </div>
 
           <p className="text-[11px] text-slate-600 font-mono pt-4 border-t border-slate-900">
-            &copy; {new Date().getFullYear()} {config.storeName}. All rights reserved. Designed for Algeria 🇩🇿
+            &copy; {new Date().getFullYear()} {config.storeName}. {t.store.footer.rights}
           </p>
         </div>
       </footer>
@@ -632,13 +604,14 @@ export default function LandingPage({
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white rounded-3xl overflow-hidden max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 flex flex-col md:flex-row text-right"
+              className="bg-white rounded-3xl overflow-hidden max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 flex flex-col md:flex-row text-start"
             >
               {/* Image side */}
               <div className="md:w-1/2 bg-slate-50 p-4 flex flex-col justify-center relative">
                 <button 
                   onClick={() => setSelectedProduct(null)}
-                  className="absolute top-4 right-4 z-10 p-2 bg-white/80 hover:bg-white rounded-full text-slate-600 shadow-sm md:hidden"
+                  aria-label={t.store.products.close}
+                  className="absolute top-4 end-4 z-10 p-2 bg-white/80 hover:bg-white rounded-full text-slate-600 shadow-sm md:hidden"
                 >
                   <X size={18} />
                 </button>
@@ -665,10 +638,11 @@ export default function LandingPage({
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-4">
                     <span className="text-xs font-black tracking-wider text-indigo-600 uppercase font-mono">
-                      {categories.find(c => c.id === selectedProduct.category)?.nameAr || selectedProduct.category}
+                      {categoryName(selectedProduct.category)}
                     </span>
                     <button 
                       onClick={() => setSelectedProduct(null)}
+                  aria-label={t.store.products.close}
                       className="p-1 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-500 hidden md:block"
                     >
                       <X size={18} />
@@ -693,7 +667,7 @@ export default function LandingPage({
                   {/* Bullet features */}
                   {selectedProduct.features && selectedProduct.features.length > 0 && (
                     <div className="space-y-2 pt-2">
-                      <h4 className="text-xs font-bold text-slate-800">مميزات المنتج الرئيسية:</h4>
+                      <h4 className="text-xs font-bold text-slate-800">{t.store.products.features}</h4>
                       <ul className="space-y-1.5 text-xs text-slate-600">
                         {selectedProduct.features.map((feature, i) => (
                           <li key={i} className="flex items-center gap-2">
@@ -713,7 +687,7 @@ export default function LandingPage({
                     className="flex-1 py-4.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:translate-y-0 active:translate-y-0 text-white rounded-2xl font-sans font-extrabold text-sm sm:text-base shadow-lg shadow-indigo-600/10 hover:shadow-xl transition-all hover:-translate-y-0.5 flex items-center justify-center gap-2"
                   >
                     <ShoppingCart size={18} />
-                    <span>اطلب الآن ودفع عند الاستلام</span>
+                    <span>{t.store.products.orderNowDetail}</span>
                   </button>
                 </div>
               </div>
@@ -731,15 +705,16 @@ export default function LandingPage({
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="bg-white rounded-3xl overflow-hidden max-w-xl w-full max-h-[95vh] overflow-y-auto shadow-2xl border border-slate-100 flex flex-col text-right"
+              className="bg-white rounded-3xl overflow-hidden max-w-xl w-full max-h-[95vh] overflow-y-auto shadow-2xl border border-slate-100 flex flex-col text-start"
             >
               <div className="p-5 sm:p-6 bg-indigo-600 text-white flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-black font-sans">تأكيد طلب الشراء 🛍️</h3>
-                  <p className="text-xs opacity-90">املأ الاستمارة لتأكيد طلبك والدفع عند الاستلام</p>
+                  <h3 className="text-lg font-black font-sans">{t.checkout.title}</h3>
+                  <p className="text-xs opacity-90">{t.checkout.subtitle}</p>
                 </div>
                 <button 
                   onClick={() => setShowCheckoutModal(false)}
+                  aria-label={t.store.products.close}
                   className="p-1.5 bg-indigo-700/50 hover:bg-indigo-700 text-white rounded-xl transition-colors"
                 >
                   <X size={20} />
@@ -749,7 +724,7 @@ export default function LandingPage({
               <form onSubmit={handleSubmitOrder} className="p-6 sm:p-8 space-y-6">
                 
                 {/* Cart summary */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-4 text-right">
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-4 text-start">
                   <img 
                     src={cart.product.images[0]} 
                     alt={cart.product.title} 
@@ -760,7 +735,7 @@ export default function LandingPage({
                     <h4 className="text-xs sm:text-sm font-bold text-slate-800 line-clamp-1">{cart.product.title}</h4>
                     <div className="flex items-center justify-between">
                       <div className="text-xs text-slate-500 font-semibold font-mono">
-                        السعر: <span dir="ltr">{formatDzd(cart.product.price)}</span>
+                        {t.checkout.price} <span dir="ltr">{formatDzd(cart.product.price)}</span>
                       </div>
                       
                       {/* Quantity Selector */}
@@ -768,7 +743,7 @@ export default function LandingPage({
                         <button 
                           type="button" 
                           onClick={() => cart.quantity > 1 && setCart({ ...cart, quantity: cart.quantity - 1 })}
-                          aria-label="إنقاص الكمية"
+                          aria-label={t.checkout.decrease}
                           className="w-6 h-6 rounded-md hover:bg-slate-100 flex items-center justify-center font-bold text-xs"
                         >
                           -
@@ -778,7 +753,7 @@ export default function LandingPage({
                           type="button" 
                           onClick={() => cart.quantity < MAX_QUANTITY && setCart({ ...cart, quantity: cart.quantity + 1 })}
                           disabled={cart.quantity >= MAX_QUANTITY}
-                          aria-label="زيادة الكمية"
+                          aria-label={t.checkout.increase}
                           className="w-6 h-6 rounded-md hover:bg-slate-100 flex items-center justify-center font-bold text-xs"
                         >
                           +
@@ -800,11 +775,11 @@ export default function LandingPage({
                 <div className="space-y-4">
                   {/* Name */}
                   <div className="space-y-1.5">
-                    <label htmlFor="co-name" className="text-xs font-bold text-slate-700">الاسم الكامل (الإسم واللقب) <span className="text-rose-500">*</span></label>
+                    <label htmlFor="co-name" className="text-xs font-bold text-slate-700">{t.checkout.name} <span className="text-rose-500">*</span></label>
                     <input id="co-name" 
                       type="text" 
                       required
-                      placeholder="مثال: أحمد بوعمامة"
+                      placeholder={t.checkout.namePlaceholder}
                       value={customerName}
                       onChange={(e) => {
                         setCustomerName(e.target.value);
@@ -816,11 +791,11 @@ export default function LandingPage({
 
                   {/* Phone */}
                   <div className="space-y-1.5">
-                    <label htmlFor="co-phone" className="text-xs font-bold text-slate-700">رقم الهاتف <span className="text-rose-500">*</span></label>
+                    <label htmlFor="co-phone" className="text-xs font-bold text-slate-700">{t.checkout.phone} <span className="text-rose-500">*</span></label>
                     <input id="co-phone" 
                       type="tel" 
                       required
-                      placeholder="مثال: 0550123456"
+                      placeholder={t.checkout.phonePlaceholder}
                       value={customerPhone}
                       onChange={(e) => {
                         setCustomerPhone(e.target.value);
@@ -834,7 +809,7 @@ export default function LandingPage({
                   {/* Wilaya Selection */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label htmlFor="co-wilaya" className="text-xs font-bold text-slate-700">الولاية <span className="text-rose-500">*</span></label>
+                      <label htmlFor="co-wilaya" className="text-xs font-bold text-slate-700">{t.checkout.wilaya} <span className="text-rose-500">*</span></label>
                       <select id="co-wilaya" 
                         value={selectedWilayaCode}
                         onChange={(e) => setSelectedWilayaCode(Number(e.target.value))}
@@ -842,7 +817,7 @@ export default function LandingPage({
                       >
                         {wilayas.filter(w => w.available).map(w => (
                           <option key={w.code} value={w.code}>
-                            {String(w.code).padStart(2, '0')} - {w.nameAr}
+                            {String(w.code).padStart(2, '0')} - {wilayaName(w)}
                           </option>
                         ))}
                       </select>
@@ -850,11 +825,11 @@ export default function LandingPage({
 
                     {/* Commune */}
                     <div className="space-y-1.5">
-                      <label htmlFor="co-commune" className="text-xs font-bold text-slate-700">البلدية <span className="text-rose-500">*</span></label>
+                      <label htmlFor="co-commune" className="text-xs font-bold text-slate-700">{t.checkout.commune} <span className="text-rose-500">*</span></label>
                       <input id="co-commune" 
                         type="text" 
                         required
-                        placeholder="أدخل اسم البلدية"
+                        placeholder={t.checkout.communePlaceholder}
                         value={commune}
                         onChange={(e) => {
                           setCommune(e.target.value);
@@ -867,13 +842,13 @@ export default function LandingPage({
 
                   {/* Shipping Type */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">طريقة التوصيل والشحن</label>
+                    <label className="text-xs font-bold text-slate-700">{t.checkout.shippingMethod}</label>
                     <div className="grid grid-cols-2 gap-3">
                       <button
                         type="button"
                         onClick={() => setShippingType('home')}
                         aria-pressed={shippingType === 'home'}
-                        className={`p-3.5 rounded-xl border text-right transition-all flex flex-col justify-between h-20 ${
+                        className={`p-3.5 rounded-xl border text-start transition-all flex flex-col justify-between h-20 ${
                           shippingType === 'home'
                             ? 'border-indigo-600 bg-indigo-50/50 text-indigo-900 ring-2 ring-indigo-600/10'
                             : 'border-slate-200 hover:bg-slate-50 text-slate-600'
@@ -881,7 +856,7 @@ export default function LandingPage({
                       >
                         <span className="text-xs font-extrabold flex items-center gap-1.5">
                           <Truck size={14} />
-                          توصيل للمنزل
+                          {t.shipping.home}
                         </span>
                         <span dir="ltr" className="text-xs font-black font-mono">+{formatDzd(selectedWilaya?.homePrice ?? 0)}</span>
                       </button>
@@ -890,7 +865,7 @@ export default function LandingPage({
                         type="button"
                         onClick={() => setShippingType('desk')}
                         aria-pressed={shippingType === 'desk'}
-                        className={`p-3.5 rounded-xl border text-right transition-all flex flex-col justify-between h-20 ${
+                        className={`p-3.5 rounded-xl border text-start transition-all flex flex-col justify-between h-20 ${
                           shippingType === 'desk'
                             ? 'border-indigo-600 bg-indigo-50/50 text-indigo-900 ring-2 ring-indigo-600/10'
                             : 'border-slate-200 hover:bg-slate-50 text-slate-600'
@@ -898,7 +873,7 @@ export default function LandingPage({
                       >
                         <span className="text-xs font-extrabold flex items-center gap-1.5">
                           <MapPin size={14} />
-                          مكتب الاستلام
+                          {t.shipping.desk}
                         </span>
                         <span dir="ltr" className="text-xs font-black font-mono">+{formatDzd(selectedWilaya?.deskPrice ?? 0)}</span>
                       </button>
@@ -907,9 +882,9 @@ export default function LandingPage({
 
                   {/* Notes */}
                   <div className="space-y-1.5">
-                    <label htmlFor="co-notes" className="text-xs font-bold text-slate-700">ملاحظات الطلب (نوع هاتفك بدقة أو لون الغطاء)</label>
+                    <label htmlFor="co-notes" className="text-xs font-bold text-slate-700">{t.checkout.notes}</label>
                     <textarea id="co-notes" 
-                      placeholder="مثال: هاتف iPhone 13 Pro Max باللون الأزرق"
+                      placeholder={t.checkout.notesPlaceholder}
                       rows={2}
                       value={orderNotes}
                       onChange={(e) => setOrderNotes(e.target.value)}
@@ -921,19 +896,19 @@ export default function LandingPage({
                 {/* Final calculation details */}
                 <div className="border-t border-slate-100 pt-4 space-y-2">
                   <div className="flex justify-between text-xs sm:text-sm text-slate-500 font-semibold">
-                    <span>مجموع المنتجات:</span>
+                    <span>{t.checkout.itemsTotal}</span>
                     <span dir="ltr" className="font-mono">{formatDzd(cart.product.price * cart.quantity)}</span>
                   </div>
                   <div className="flex justify-between text-xs sm:text-sm text-slate-500 font-semibold">
-                    <span>تكلفة التوصيل ({selectedWilaya?.nameAr}):</span>
+                    <span>{t.checkout.deliveryTo(selectedWilaya ? wilayaName(selectedWilaya) : '')}</span>
                     <span dir="ltr" className="font-mono">{formatDzd(shippingFee)}</span>
                   </div>
                   <div className="flex justify-between text-base font-black text-slate-900 border-t border-dashed border-slate-200 pt-2">
-                    <span>المجموع التقديري:</span>
+                    <span>{t.checkout.estimatedTotal}</span>
                     <span dir="ltr" data-testid="estimated-total" className="font-mono text-indigo-600 text-lg sm:text-xl">{formatDzd(totalAmount)}</span>
                   </div>
                   <p className="text-[11px] text-slate-400 font-medium">
-                    {whatsAppOnly ? 'السعر التقديري، سيؤكده البائع عبر واتساب.' : 'المبلغ النهائي يظهر بعد تأكيد الطلب.'}
+                    {whatsAppOnly ? t.checkout.estimateWhatsApp : t.checkout.estimateOnline}
                   </p>
                 </div>
 
@@ -944,7 +919,7 @@ export default function LandingPage({
                   className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 disabled:cursor-wait text-white rounded-2xl font-sans font-black text-sm sm:text-base shadow-lg shadow-indigo-600/10 hover:shadow-xl transition-all hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2"
                 >
                   {whatsAppOnly ? <Phone size={20} /> : <Check size={20} />}
-                  <span>{submitting ? 'جارٍ إرسال الطلب…' : whatsAppOnly ? 'إرسال الطلب عبر واتساب' : 'تأكيد إرسال الطلب'}</span>
+                  <span>{submitting ? t.checkout.submitting : whatsAppOnly ? t.checkout.submitWhatsApp : t.checkout.submit}</span>
                 </button>
               </form>
             </motion.div>
@@ -968,31 +943,31 @@ export default function LandingPage({
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-xl sm:text-2xl font-sans font-black text-slate-950">لقد سجلنا طلبك بنجاح! 🎉</h3>
+                <h3 className="text-xl sm:text-2xl font-sans font-black text-slate-950">{t.success.title}</h3>
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-sm mx-auto">
-                  شكراً لثقتك بنا يا <strong className="text-slate-800">{successOrder.customerName}</strong>! سنقوم بالاتصال بك قريباً جداً عبر الهاتف لتأكيد الشحن إلى ولاية <strong className="text-slate-800">{successOrder.wilayaName}</strong>.
+                  {t.success.thanksBefore}<strong className="text-slate-800">{successOrder.customerName}</strong>{t.success.thanksMiddle}<strong className="text-slate-800">{orderWilaya(successOrder, wilayas)}</strong>{t.success.thanksAfter}
                 </p>
               </div>
 
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-2.5 text-right font-semibold text-xs sm:text-sm">
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-2.5 text-start font-semibold text-xs sm:text-sm">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">رقم الطلب:</span>
+                  <span className="text-slate-400">{t.success.number}</span>
                   <span dir="ltr" data-testid="order-number" className="font-mono font-bold text-slate-800">{successOrder.number}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">المنتج المطلوب:</span>
+                <div className="flex justify-between gap-3">
+                  <span className="shrink-0 text-slate-400">{t.success.product}</span>
                   <span className="text-slate-800 line-clamp-1">{successOrder.items[0].title}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">مجموع المنتجات:</span>
+                  <span className="text-slate-400">{t.checkout.itemsTotal}</span>
                   <span dir="ltr" className="font-mono text-slate-800">{formatDzd(successOrder.subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">تكلفة التوصيل:</span>
+                  <span className="text-slate-400">{t.success.delivery}</span>
                   <span dir="ltr" className="font-mono text-slate-800">{formatDzd(successOrder.shippingFee)}</span>
                 </div>
                 <div className="flex justify-between border-t border-slate-200 border-dashed pt-2.5">
-                  <span className="text-slate-800 font-extrabold">المبلغ الإجمالي للدفع عند الاستلام:</span>
+                  <span className="text-slate-800 font-extrabold">{t.success.total}</span>
                   <span dir="ltr" data-testid="order-total" className="font-mono font-black text-indigo-600 text-base">{formatDzd(successOrder.totalAmount)}</span>
                 </div>
               </div>
@@ -1001,14 +976,14 @@ export default function LandingPage({
               <div className="space-y-3 pt-2">
                 {config.allowWhatsAppOrder && (<>
                 <p className="text-xs text-indigo-600 font-bold">
-                  💡 لتسريع عملية تأكيد الطلب، نوصي بإرساله للوكيل عبر الواتساب:
+                  {t.success.whatsappHint}
                 </p>
                 <button
                   onClick={() => handleSendWhatsApp(successOrder)}
                   className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-sans font-bold text-sm sm:text-base transition-all shadow-md flex items-center justify-center gap-2"
                 >
                   <Phone size={18} />
-                  <span>تأكيد الطلب الفوري عبر واتساب</span>
+                  <span>{t.success.whatsappButton}</span>
                 </button>
                 </>)}
                 
@@ -1016,7 +991,7 @@ export default function LandingPage({
                   onClick={() => setSuccessOrder(null)}
                   className="w-full py-2 text-xs font-semibold text-slate-400 hover:text-slate-600 transition-colors"
                 >
-                  العودة للمتجر ورؤية منتجات أخرى
+                  {t.success.back}
                 </button>
               </div>
             </motion.div>
