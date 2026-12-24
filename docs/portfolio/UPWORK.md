@@ -3,7 +3,7 @@
 Status: **published on Upwork** (2026-12-22), updated for 69 wilayas (2026-12-23).
 
 ## Title (≤ 70 characters)
-Cash-on-Delivery E-commerce: React Storefront + FastAPI + PostgreSQL
+Accessory Store: Cash-on-Delivery Shop (React, FastAPI, PostgreSQL)
 
 ## Role
 Full-Stack Developer (solo): API, database, React storefront and admin, testing, deployment
