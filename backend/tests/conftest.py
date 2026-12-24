@@ -8,6 +8,7 @@ import os
 _base = os.environ.get("DATABASE_URL", "postgresql+psycopg://accessory:accessory@localhost:5432/accessory_store")
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", _base.rsplit("/", 1)[0] + "/" + _base.rsplit("/", 1)[1] + "_test")
 os.environ.setdefault("ENVIRONMENT", "test")
+os.environ["TELEGRAM_BOT_TOKEN"] = os.environ["TELEGRAM_CHAT_ID"] = ""  # tests never message a real chat
 os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret-0")
 os.environ.setdefault("ADMIN_EMAIL", "admin@example.com")
 os.environ.setdefault("ADMIN_PASSWORD", "correct-horse-battery")
@@ -25,6 +26,8 @@ from sqlalchemy.orm import Session  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.core.db import engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modules.auth.router import login_limiter  # noqa: E402
+from app.modules.orders.router import ip_limiter, phone_limiter  # noqa: E402
 from app.seed import seed_admin, seed_products, seed_shop, seed_wilayas  # noqa: E402
 
 
@@ -52,6 +55,12 @@ def database() -> Iterator[None]:
         seed_admin(db)
         db.commit()
     yield
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits() -> None:
+    for limiter in (login_limiter, ip_limiter, phone_limiter):
+        limiter.reset()
 
 
 @pytest.fixture

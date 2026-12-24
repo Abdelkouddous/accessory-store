@@ -1593,6 +1593,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many failed attempts; see Retry-After"
           }
         },
         "summary": "Admin login",
@@ -1686,6 +1689,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many orders from this address or phone; see Retry-After"
           }
         },
         "summary": "Place an order (cash on delivery)",

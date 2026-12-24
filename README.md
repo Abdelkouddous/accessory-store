@@ -56,6 +56,24 @@ CI (`.github/workflows/ci.yml`) runs both as separate jobs, `backend` and `front
 
 `render.yaml` creates a Postgres database, the API as a Docker web service, and the storefront as a static site. After the first deploy, set `CORS_ORIGINS` on the API to the storefront URL and `VITE_API_URL` on the storefront to the API URL. `VITE_API_URL` is baked in at build time, so trigger a manual deploy of `accessory-store-web` after setting it.
 
+Before real customers use it:
+
+1. Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (the API refuses to start with the default password).
+2. **Database:** Render's free Postgres expires after 30 days. Use a paid plan or another provider with backups for a real shop.
+3. In the admin, replace the sample products, check the delivery prices, then save your own WhatsApp number and turn WhatsApp on. In production it starts **off**, because the seeded number is a placeholder.
+
+Production never gets demo orders, even with `SEED_DEMO_ORDERS=true`.
+
+**Limits** ([ADR-0005](docs/adr/0005-abuse-limits-and-order-alerts.md)): 10 failed logins per address in 15 minutes, 15 orders per address in 10 minutes, 3 orders per phone number per hour. Change them with `LOGIN_ATTEMPTS_PER_15_MIN`, `ORDERS_PER_IP_PER_10_MIN` and `ORDERS_PER_PHONE_PER_HOUR`. Behind a proxy, set `FORWARDED_ALLOW_IPS` to the proxy's addresses (`render.yaml` does this for Render), or all visitors share one limit.
+
+### Order alerts (Telegram, optional)
+
+1. In Telegram, message **@BotFather**, send `/newbot`, and copy the token.
+2. Send any message to your new bot, open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser, and copy `chat.id`.
+3. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` on the API, then place a test order.
+
+The alert contains the customer's name, phone and address, so use a private chat. If Telegram is down, the order is still saved and the problem is logged.
+
 ### Portfolio demo (Firebase Hosting, free)
 
 A public demo that needs no backend: the same UI on an in-browser copy of the API, with sample data kept in the visitor's browser. It is clearly labelled, sends no orders and blocks WhatsApp. Why: [ADR-0004](docs/adr/0004-firebase-portfolio-demo.md).

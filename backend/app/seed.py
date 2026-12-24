@@ -40,12 +40,15 @@ def seed_wilayas(db: Session) -> int:
 
 def seed_shop(db: Session) -> None:
     if db.get(ShopSettings, 1) is None:
+        # The number below is a placeholder. In production WhatsApp stays off until the owner saves a real one,
+        # otherwise customers would send their details to a stranger.
+        production = get_settings().environment == "production"
         db.add(ShopSettings(
             id=1,
             store_name="الفخامة لإكسسوارات الهواتف",
             whatsapp_number="+213550123456",
             currency="دج",
-            allow_whatsapp_order=True,
+            allow_whatsapp_order=not production,
             allow_dashboard_order=True,
         ))
 
@@ -111,6 +114,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--demo", action="store_true", help="also create fake demo orders")
     args = parser.parse_args()
+    if args.demo and get_settings().environment == "production":
+        print("ENVIRONMENT=production: demo orders skipped, a real shop must not contain fake orders")
+        args.demo = False
 
     with SessionLocal() as db:
         n_w = seed_wilayas(db)

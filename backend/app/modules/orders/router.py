@@ -2,12 +2,14 @@ import uuid
 from datetime import datetime, time, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
 
+from app.core.config import get_settings
+from app.core.ratelimit import RateLimiter, client_key
 from app.modules.auth.deps import AdminDep, DbDep
 from app.modules.catalog.models import Product
-from app.modules.orders import service
+from app.modules.orders import notifications, service
 from app.modules.orders.models import Order, OrderStatus
 from app.modules.orders.schemas import (
     DashboardStats,
@@ -21,15 +23,36 @@ from app.modules.orders.schemas import (
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
 admin_router = APIRouter(prefix="/admin", tags=["Admin · Orders"])
+ip_limiter = RateLimiter(get_settings().orders_per_ip_per_10_min, 10 * 60)
+phone_limiter = RateLimiter(get_settings().orders_per_phone_per_hour, 60 * 60)
 
 
-@router.post("", response_model=OrderOut, status_code=status.HTTP_201_CREATED, summary="Place an order (cash on delivery)")
-def place_order(body: OrderCreate, db: DbDep) -> OrderOut:
+@router.post(
+    "",
+    response_model=OrderOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Place an order (cash on delivery)",
+    responses={429: {"description": "Too many orders from this address or phone; see Retry-After"}},
+)
+def place_order(body: OrderCreate, request: Request, background: BackgroundTasks, db: DbDep) -> OrderOut:
     """Prices and the delivery fee are calculated by the server from the catalog and the wilaya table.
 
     The client only sends product ids, quantities, the customer's details and the delivery choice.
     """
-    return service.to_out(service.create_order(db, body))
+    ip = client_key(request)
+    ip_limiter.hit(ip)
+    try:
+        phone_limiter.hit(body.customer_phone)
+        try:
+            order = service.to_out(service.create_order(db, body))
+        except Exception:
+            phone_limiter.undo(body.customer_phone)
+            raise
+    except Exception:
+        ip_limiter.undo(ip)  # only orders that were really created count
+        raise
+    background.add_task(notifications.notify_new_order, order)
+    return order
 
 
 @router.get("/track/{number}", response_model=OrderTracking, summary="Track an order")
