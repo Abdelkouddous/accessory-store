@@ -68,6 +68,12 @@ for r in (
 app.include_router(api)
 
 
+@app.get("/health/live", include_in_schema=False)
+def live() -> dict[str, str]:
+    """For the host's frequent checks: no database query, or a serverless database could never sleep (ADR-0006)."""
+    return {"status": "ok"}
+
+
 @app.get("/health", tags=["System"], summary="Liveness and database check")
 def health() -> JSONResponse:
     try:

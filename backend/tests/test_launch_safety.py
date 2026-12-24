@@ -153,3 +153,10 @@ def test_production_never_gets_demo_orders(monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["seed", "--demo"])
     seed.main()
     assert "demo orders skipped" in capsys.readouterr().out
+
+
+# --- health --------------------------------------------------------------------------------------
+def test_live_check_never_touches_the_database(client, monkeypatch):
+    monkeypatch.setattr("app.main.engine.connect", lambda: pytest.fail("queried the database"), raising=False)
+    r = client.get("/health/live")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}
