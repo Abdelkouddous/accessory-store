@@ -10,7 +10,7 @@ const demoHtml = {
   transformIndexHtml: (html: string) => (process.env.VITE_DEMO_MODE !== 'true' ? html : html
     .replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">')
     .replace(/<title>.*<\/title>/, '<title>Accessory Store: cash-on-delivery shop demo</title>')
-    .replace(/(<meta name="description" content=")[^"]*/, '$1Interactive demo of an Algerian phone-accessories store: English and Arabic, delivery to 69 wilayas, cash on delivery and an admin dashboard.')),
+    .replace(/(<meta name="description" content=")[^"]*/, '$1Interactive demo of an Algerian phone-accessories store: English, French and Arabic, delivery to 69 wilayas, cash on delivery and an admin dashboard.')),
 };
 
 export default defineConfig(() => {

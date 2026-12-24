@@ -46,6 +46,41 @@ export const SAMPLE: Record<Translated, Sample> = {
       'مع كابل شحن Type-C للآيباد': 'With a USB-C charging cable for an iPad',
     },
   },
+  fr: {
+    products: {
+      'prod-1': {
+        title: 'Étui en cuir haut de gamme avec protection caméra (iPhone/Samsung)',
+        description: 'Un étui élégant en cuir véritable traité, résistant aux rayures et à la chaleur. Compatible avec la recharge sans fil MagSafe, il protège les objectifs de la caméra des chocs et des rayures du quotidien, avec des boutons métalliques réactifs.',
+        features: ['Cuir véritable haut de gamme, anti-traces de doigts', 'Entièrement compatible avec la recharge magnétique MagSafe', 'Bord surélevé de 1,5 mm pour protéger l’écran et les objectifs', 'Toucher doux et prise en main confortable, antidérapante'],
+      },
+      'prod-2': {
+        title: 'Chargeur rapide 35 W à deux ports USB-C + câble offert',
+        description: 'Un chargeur mural GaN très rapide, qui offre une pleine puissance et protège contre la surchauffe. Ses deux ports USB-C rechargent deux appareils à la fois. Câble USB-C vers USB-C ou USB-C vers Lightning de qualité inclus.',
+        features: ['Technologie GaN III : recharge sûre dans un format 40 % plus petit', 'Deux ports USB-C avec répartition intelligente, 35 W au total', 'Recharge un iPhone ou un Samsung à 60 % en seulement 25 minutes', 'Protection intégrée contre les surintensités, courts-circuits et surtensions'],
+      },
+      'prod-3': {
+        title: 'Écouteurs Bluetooth Pro à réduction de bruit active (ANC)',
+        description: 'Un son clair et riche avec ces écouteurs de sport sans fil. Le boîtier intelligent accepte la recharge sans fil rapide, et la batterie tient jusqu’à 30 heures. Bloque jusqu’à 98 % des bruits extérieurs, avec un micro très net pour les appels.',
+        features: ['Réduction de bruit active (ANC) jusqu’à 35 dB', 'Résistance aux éclaboussures et à la sueur IPX5, idéale pour le sport', 'Connexion sans fil très stable en Bluetooth 5.3', '6 heures dans les écouteurs, plus 24 heures dans le boîtier'],
+      },
+      'prod-4': {
+        title: 'Verre de confidentialité 10D, protection complète de l’écran',
+        description: 'Protégez vos données et votre téléphone avec ce verre en silicate résistant aux chocs. Son angle de vision étroit cache l’écran aux regards indiscrets, tout en gardant une image nette et un excellent toucher.',
+        features: ['Confidentialité avancée (anti-espion) avec un angle de 28 degrés', 'Verre trempé 9H résistant aux rayures profondes et à la casse', 'Revêtement nano contre le gras, les traces de doigts et la sueur', 'Cadre noir lisse et incurvé qui couvre tout l’écran'],
+      },
+    },
+    texts: {
+      'الفخامة لإكسسوارات الهواتف': 'Al Fakhama Accessoires',
+      'ياسين بن مرادي': 'Yacine Benmeradi',
+      'عبد القادر بلحاج': 'Abdelkader Belhadj',
+      'سعاد جلالي': 'Souad Djellali',
+      'سيدي امحمد': "Sidi M'Hamed",
+      'أولاد يعيش': 'Ouled Yaïch',
+      'بير الجير': 'Bir El Djir',
+      'يرجى إرسال غطاء بلون بني لجهاز آيفون 13 برو': 'Merci d’envoyer un étui marron pour un iPhone 13 Pro',
+      'مع كابل شحن Type-C للآيباد': 'Avec un câble de charge USB-C pour un iPad',
+    },
+  },
 };
 
 const lookup = Object.fromEntries((Object.keys(SAMPLE) as Translated[]).map((lang) => {
@@ -80,5 +115,9 @@ export const DEMO_TEXTS: Record<Lang, { title: string; text: string; admin: stri
   en: {
     title: 'Portfolio demo', text: 'sample data, saved only in your browser. No order is sent.',
     admin: 'Open admin', reset: 'Reset demo', whatsapp: 'Demo: WhatsApp is turned off, no message is sent.',
+  },
+  fr: {
+    title: 'Démo portfolio', text: 'données fictives, gardées dans votre navigateur. Aucune commande n’est envoyée.',
+    admin: 'Ouvrir l’admin', reset: 'Réinitialiser', whatsapp: 'Démo : WhatsApp est désactivé, aucun message n’est envoyé.',
   },
 };

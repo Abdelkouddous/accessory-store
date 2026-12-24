@@ -54,7 +54,7 @@ CI (`.github/workflows/ci.yml`) runs both as separate jobs, `backend` and `front
 
 ## Languages
 
-The store and the admin are available in Arabic and English, with a switcher in the header. The real store opens in Arabic and the portfolio demo in English; `?lang=en` or `?lang=ar` in a link opens a given language. Product names and descriptions are shown as the shop wrote them. To add a language, see [ADR-0007](docs/adr/0007-ui-languages.md).
+The store and the admin are available in Arabic, English and French, with a switcher in the header. The real store opens in Arabic and the portfolio demo in English; `?lang=en`, `?lang=fr` or `?lang=ar` in a link opens a given language. Product names and descriptions are shown as the shop wrote them. To add a language, see [ADR-0007](docs/adr/0007-ui-languages.md).
 
 ## Deploy
 
