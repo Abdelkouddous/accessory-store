@@ -1,0 +1,45 @@
+# Publishes the portfolio demo (ADR-0004) to Firebase Hosting after each merge that changes it.
+# Needs the repository secret FIREBASE_DEPLOY_KEY; setup steps are in the README.
+name: Publish demo
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "firebase.json", ".firebaserc", ".github/workflows/publish-demo.yml"]
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-demo # one at a time, so an older version never lands last
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run lint && npm test
+        working-directory: frontend
+      - name: Publish
+        env:
+          DEPLOY_KEY: ${{ secrets.FIREBASE_DEPLOY_KEY }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::The secret FIREBASE_DEPLOY_KEY is missing. See 'Portfolio demo' in the README."
+            exit 1
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-key.json"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          (umask 077; printf '%s' "$DEPLOY_KEY" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          unset DEPLOY_KEY
+          npx -y firebase-tools@16.0.1 deploy --only hosting --non-interactive   # builds the demo first (firebase.json)
+      - name: Check that the public site serves this version
+        run: scripts/check-demo.sh https://accessory-store-2c089.web.app
