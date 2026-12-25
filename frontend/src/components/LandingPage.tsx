@@ -205,7 +205,7 @@ export default function LandingPage({
             <div className="shrink-0 p-2 sm:p-2.5 bg-indigo-600 rounded-xl text-white shadow-md shadow-indigo-600/10">
               <ShoppingBag size={22} className="sm:w-6 sm:h-6" />
             </div>
-            <span className="font-sans text-sm leading-tight line-clamp-2 sm:text-2xl font-black tracking-tight text-slate-900">
+            <span className="font-sans text-[13px] leading-tight line-clamp-3 sm:text-2xl font-black tracking-tight text-slate-900">
               {config.storeName}
             </span>
           </div>

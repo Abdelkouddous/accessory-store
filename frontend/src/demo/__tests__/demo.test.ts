@@ -111,7 +111,7 @@ test('reset brings the sample data back', async () => {
   expect((await api.listOrders()).total).toBe(total);
 });
 
-describe.each(['en'] as const)('sample content in %s', (lang) => {
+describe.each(['en', 'fr'] as const)('sample content in %s', (lang) => {
   beforeEach(() => setLang(lang));
   afterEach(() => { setLang('ar'); localStorage.removeItem('lang'); });
   const arabic = /\p{Script=Arabic}/u;

@@ -3,14 +3,16 @@
 import { useSyncExternalStore } from 'react';
 import { ar, type Messages } from './ar';
 import { en } from './en';
+import { fr } from './fr';
 
 export type { Messages };
-export type Lang = 'ar' | 'en';
+export type Lang = 'ar' | 'en' | 'fr';
 
-export const DICTIONARIES: Record<Lang, Messages> = { ar, en };
+export const DICTIONARIES: Record<Lang, Messages> = { ar, en, fr };
 /** Order and names shown in the language switcher. */
 export const LANGUAGES: { id: Lang; short: string; name: string }[] = [
   { id: 'en', short: 'EN', name: 'English' },
+  { id: 'fr', short: 'FR', name: 'Français' },
   { id: 'ar', short: 'ع', name: 'العربية' },
 ];
 
