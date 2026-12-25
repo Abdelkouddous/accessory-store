@@ -1,11 +1,14 @@
 import { configureHttp } from '../api/http';
+import { getLang, initLang } from '../i18n';
 import { createDemoFetch } from './demoFetch';
+import { DEMO_TEXTS } from './translations';
 
 const isWhatsApp = (url: string) => /^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(url);
-const explain = () => window.alert('نسخة تجريبية: لا تُرسل أي رسالة واتساب.\nDemo: WhatsApp is turned off, no message is sent.');
+const explain = () => window.alert(DEMO_TEXTS[getLang()].whatsapp);
 
 /** Routes every API call to the in-browser demo and blocks WhatsApp links, so the demo contacts nobody. */
 export function installDemo(): void {
+  initLang('en'); // portfolio visitors; the real store opens in Arabic
   configureHttp({ baseUrl: 'https://demo.invalid/api/v1', fetch: createDemoFetch() });
 
   const open = window.open.bind(window);

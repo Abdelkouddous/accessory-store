@@ -4,6 +4,7 @@ import { getBaseUrl } from './api/http';
 import { useResource } from './api/useResource';
 import ChunkErrorBoundary from './components/ChunkErrorBoundary';
 import LandingPage from './components/LandingPage';
+import { useI18n } from './i18n';
 import { LoadErrorScreen, LoadingScreen } from './components/StatusScreens';
 
 // Fail fast on a misconfigured production build (VITE_API_URL missing) instead of on the first click.
@@ -32,7 +33,8 @@ async function loadStore() {
 
 export default function App() {
   const [view, setView] = useState<View>(viewFromHash);
-  const store = useResource(loadStore);
+  const { lang } = useI18n();
+  const store = useResource(loadStore, [lang]); // the shop's own texts can depend on the language (demo)
 
   useEffect(() => {
     const onHash = () => setView(viewFromHash());

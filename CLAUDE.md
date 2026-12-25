@@ -41,7 +41,8 @@ Modules use other modules only through their `models` or `service`, never throug
 
 ## Frontend (`frontend/`)
 Vite 6 · React 19 · TypeScript · Tailwind 4 · `motion` · `lucide-react`. Node 22 (`.nvmrc`), `package-lock.json` committed (use `npm ci`).
-- **Arabic first, RTL** (`dir="rtl"`, Cairo font); numbers and phone numbers stay LTR; prices shown as `2 400 دج`.
+- **The store opens in Arabic (RTL)**, the portfolio demo in English. Numbers and phone numbers stay LTR; money goes through `formatDzd`.
+- **No hard-coded UI text.** Every text is in `src/i18n/<lang>.ts` (ADR-0007): add the key to `ar.ts`, then to every other language, or the type check fails. Use logical classes (`text-start`, `ms-`, `end-3`), not left/right.
 - **The frontend never computes or sends prices or totals as truth.** It shows the server's numbers (`POST /orders` response, `/shipping/quote`).
 - API base URL comes from `VITE_API_URL`. **No secrets in `VITE_*`**: they are bundled into public JS. Admin auth = JWT from `POST /api/v1/auth/login`, never a PIN.
 - Types must match `docs/openapi.json` (API uses snake_case; map at the API-client boundary, don't rename API fields).

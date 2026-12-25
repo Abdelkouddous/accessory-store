@@ -1,5 +1,7 @@
-// API errors → one ApiError type with an Arabic message the UI can show as-is.
+// API errors → one ApiError type with a message in the UI language, ready to show.
 // The raw `detail` is kept for logging and never shown to customers.
+
+import { messages, type Messages } from '../i18n';
 
 export type ErrorContext = 'public' | 'order' | 'login' | 'admin' | 'status' | 'product';
 
@@ -15,40 +17,13 @@ export class ApiError extends Error {
   }
 }
 
-export const MESSAGES = {
-  network: 'تعذّر الاتصال بالخادم، تحقق من الإنترنت وأعد المحاولة',
-  orderMaybeSent: 'لم يصلنا رد من الخادم، وربما سُجّل طلبك. لا تُعد الإرسال الآن: سنتصل بك لتأكيده، أو تواصل معنا عبر واتساب.',
-  loginFailed: 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
-  sessionExpired: 'انتهت الجلسة، الرجاء تسجيل الدخول من جديد',
-  orderingClosed: 'الطلب عبر الموقع مغلق حالياً، يمكنك الطلب عبر واتساب',
-  forbidden: 'ليست لديك صلاحية للقيام بهذه العملية',
-  notFound: 'العنصر غير موجود (ربما تم حذفه)',
-  outOfStock: 'أحد المنتجات لم يعد متوفراً',
-  productGone: 'أحد المنتجات لم يعد موجوداً في المتجر، يرجى تحديث الصفحة',
-  badStatus: 'لا يمكن تغيير حالة هذا الطلب بهذه الطريقة',
-  slugTaken: 'الرابط المختصر (slug) مستخدم من قبل',
-  invalid: 'بعض البيانات غير صحيحة، يرجى المراجعة',
-  tooManyOrders: 'وصلنا عدد كبير من الطلبات من هذا الرقم أو الاتصال، ولم يُسجَّل هذا الطلب. أعد المحاولة لاحقاً.',
-  tooManyLogins: 'محاولات دخول كثيرة، انتظر 15 دقيقة ثم أعد المحاولة',
-  tooMany: 'طلبات كثيرة، انتظر قليلاً ثم أعد المحاولة',
-  server: 'حدث خطأ في الخادم، أعد المحاولة بعد قليل',
-  generic: 'حدث خطأ غير متوقع، أعد المحاولة',
-} as const;
+/** A live view of one dictionary section: the text is read in the language in use at that moment. */
+function current<T extends object>(section: (m: Messages) => T): Readonly<T> {
+  return new Proxy({} as T, { get: (_, key) => section(messages())[key as keyof T] });
+}
 
-export const FIELD_MESSAGES: Record<string, string> = {
-  customer_phone: 'رقم الهاتف غير صحيح (مثال: 0550 12 34 56)',
-  customer_name: 'الاسم قصير جداً',
-  commune: 'يرجى إدخال البلدية',
-  wilaya_code: 'التوصيل غير متاح لهذه الولاية',
-  items: 'السلة فارغة أو الكمية غير صحيحة (20 قطعة كحد أقصى لكل منتج)',
-  quantity: 'الكمية غير صحيحة (من 1 إلى 20)',
-  images: 'رابط الصورة غير صالح',
-  compare_price: 'السعر القديم يجب أن يكون أكبر من السعر',
-  price: 'السعر غير صحيح',
-  slug: 'الرابط المختصر يجب أن يحتوي على حروف لاتينية صغيرة وأرقام وشرطات فقط',
-  email: 'البريد الإلكتروني غير صحيح',
-  whatsapp_number: 'رقم واتساب غير صحيح',
-};
+export const MESSAGES = current((m) => m.errors);
+export const FIELD_MESSAGES = current((m) => m.fieldErrors);
 
 /** First field named in a FastAPI 422 `detail` list, e.g. loc ["body","customer_phone"] → "customer_phone". */
 function firstField(detail: unknown): string | undefined {

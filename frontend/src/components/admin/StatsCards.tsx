@@ -1,14 +1,16 @@
 import { CheckCircle2, Clock, Coins, Package } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { ApiStats } from '../../api/types';
 import { Card, Money } from './ui';
 
 /** Dashboard numbers straight from GET /admin/stats (never summed in the browser). */
 export default function StatsCards({ stats }: { stats: ApiStats }) {
+  const { t } = useI18n();
   const items = [
-    { label: 'مبيعات مكتملة', value: <Money amount={stats.revenueCompleted} />, icon: Coins },
-    { label: 'مبالغ قيد التحصيل (الدفع عند الاستلام)', value: <Money amount={stats.revenuePendingCod} />, icon: Clock },
-    { label: 'طلبات قيد الانتظار', value: <span className="font-mono">{stats.ordersByStatus.pending}</span>, icon: CheckCircle2, extra: `اليوم: ${stats.ordersToday}` },
-    { label: 'منتجات نفدت', value: <span className="font-mono">{stats.productsOutOfStock} / {stats.productsTotal}</span>, icon: Package },
+    { label: t.admin.stats.completed, value: <Money amount={stats.revenueCompleted} />, icon: Coins },
+    { label: t.admin.stats.pendingCod, value: <Money amount={stats.revenuePendingCod} />, icon: Clock },
+    { label: t.admin.stats.pending, value: <span className="font-mono">{stats.ordersByStatus.pending}</span>, icon: CheckCircle2, extra: t.admin.stats.today(stats.ordersToday) },
+    { label: t.admin.stats.soldOut, value: <span className="font-mono">{stats.productsOutOfStock} / {stats.productsTotal}</span>, icon: Package },
   ];
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

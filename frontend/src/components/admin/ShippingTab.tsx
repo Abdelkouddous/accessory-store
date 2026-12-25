@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { listWilayas, updateWilaya } from '../../api/endpoints';
+import { useI18n, wilayaName } from '../../i18n';
 import type { ApiWilaya } from '../../api/types';
 import { Card, ErrorBox, errorText, ghostButtonClass, inputClass, Spinner } from './ui';
 
 /** Delivery prices per wilaya (all 69, including unavailable ones). */
 export default function ShippingTab() {
+  const { t } = useI18n();
   const [wilayas, setWilayas] = useState<ApiWilaya[]>();
   const [error, setError] = useState<string>();
   const [search, setSearch] = useState('');
@@ -40,8 +42,8 @@ export default function ShippingTab() {
   const shown = (wilayas ?? []).filter((w) => !q || w.nameAr.includes(search.trim()) || w.nameFr.toLowerCase().includes(q) || String(w.code) === q);
   return (
     <div className="space-y-4">
-      <label htmlFor="wilaya-search" className="sr-only">بحث عن ولاية</label>
-      <input id="wilaya-search" type="search" placeholder="ابحث عن ولاية (الاسم أو الرقم)" value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass} />
+      <label htmlFor="wilaya-search" className="sr-only">{t.admin.shipping.search}</label>
+      <input id="wilaya-search" type="search" placeholder={t.admin.shipping.searchPlaceholder} value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass} />
       <ErrorBox message={error} onRetry={() => setTick((t) => t + 1)} />
       {!wilayas ? (!error && <Spinner />) : (
         <Card className="divide-y divide-slate-100">
@@ -55,20 +57,20 @@ export default function ShippingTab() {
             const dirty = Object.keys(changes).length > 0;
             return (
               <div key={w.code} className={`p-3 flex flex-wrap items-center gap-3 ${w.available ? '' : 'opacity-60'}`}>
-                <div className="w-40 text-sm font-bold"><span dir="ltr" className="font-mono text-slate-400">{String(w.code).padStart(2, '0')}</span> {w.nameAr}</div>
-                <label className="text-xs text-slate-500 flex items-center gap-1">للمنزل
-                  <input dir="ltr" type="number" min={0} step={10} value={d.homePrice} aria-label={`سعر التوصيل للمنزل - ${w.nameAr}`}
+                <div className="w-40 text-sm font-bold"><span dir="ltr" className="font-mono text-slate-400">{String(w.code).padStart(2, '0')}</span> {wilayaName(w)}</div>
+                <label className="text-xs text-slate-500 flex items-center gap-1">{t.admin.shipping.home}
+                  <input dir="ltr" type="number" min={0} step={10} value={d.homePrice} aria-label={t.admin.shipping.homePriceOf(wilayaName(w))}
                     onChange={(e) => setDraft((p) => ({ ...p, [w.code]: { ...d, homePrice: e.target.value } }))} aria-invalid={!valid(d.homePrice)} className={`${inputClass} w-24 py-1.5 font-mono`} />
                 </label>
-                <label className="text-xs text-slate-500 flex items-center gap-1">للمكتب
-                  <input dir="ltr" type="number" min={0} step={10} value={d.deskPrice} aria-label={`سعر الاستلام من المكتب - ${w.nameAr}`}
+                <label className="text-xs text-slate-500 flex items-center gap-1">{t.admin.shipping.desk}
+                  <input dir="ltr" type="number" min={0} step={10} value={d.deskPrice} aria-label={t.admin.shipping.deskPriceOf(wilayaName(w))}
                     onChange={(e) => setDraft((p) => ({ ...p, [w.code]: { ...d, deskPrice: e.target.value } }))} aria-invalid={!valid(d.deskPrice)} className={`${inputClass} w-24 py-1.5 font-mono`} />
                 </label>
-                {invalid && <span className="text-[11px] text-rose-600 font-bold">أدخل سعراً صحيحاً</span>}
-                {dirty && !invalid && <button type="button" disabled={savingCode === w.code} onClick={() => save(w, changes)} className={ghostButtonClass}>حفظ</button>}
-                <label className="text-xs font-bold flex items-center gap-1 mr-auto">
+                {invalid && <span className="text-[11px] text-rose-600 font-bold">{t.admin.shipping.invalid}</span>}
+                {dirty && !invalid && <button type="button" disabled={savingCode === w.code} onClick={() => save(w, changes)} className={ghostButtonClass}>{t.admin.save}</button>}
+                <label className="text-xs font-bold flex items-center gap-1 ms-auto">
                   <input type="checkbox" checked={w.available} disabled={savingCode === w.code} onChange={(e) => save(w, { available: e.target.checked })} />
-                  التوصيل متاح
+                  {t.admin.shipping.available}
                 </label>
               </div>
             );

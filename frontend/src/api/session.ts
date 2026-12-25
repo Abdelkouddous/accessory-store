@@ -82,7 +82,7 @@ export function useAdminSession() {
   }, [session, logout]);
 
   const login = useCallback(async (email: string, password: string) => {
-    const res = await apiLogin(email.trim(), password); // throws ApiError with an Arabic message
+    const res = await apiLogin(email.trim(), password); // throws ApiError with a message to show
     const next: AdminSession = { token: res.access_token, expiresAt: Date.now() + res.expires_in * 1000, email: email.trim() };
     saveSession(next);
     setNotice(undefined);

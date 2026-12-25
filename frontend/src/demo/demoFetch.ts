@@ -4,6 +4,7 @@
 import { NEXT_STATUSES } from '../api/orderStatus';
 import type { components } from '../api/schema';
 import { DEMO_ADMIN, loadState, saveState, wilayaLabel, yymmdd, type DemoState, type Order, type Product } from './state';
+import { localize } from './translations';
 
 type S = components['schemas'];
 type Json = Record<string, unknown>;
@@ -168,7 +169,7 @@ function route(method: string, path: string, q: URLSearchParams, body: Json, tok
     return [200, page(db.products.filter((p) =>
       (!q.get('category') || p.category === q.get('category'))
       && (!q.get('in_stock') || String(p.in_stock) === q.get('in_stock'))
-      && (!search || includes(search, p.title, p.description))), q)];
+      && (!search || includes(search, p.title, p.description, localize(p.title), localize(p.description)))), q)];
   }
   if (is('GET', '/shipping/wilayas')) return [200, db.wilayas.filter((w) => q.get('available_only') === 'false' || w.available)];
   if (is('POST', '/orders')) return [201, createOrder(db, body)];
@@ -189,7 +190,7 @@ function route(method: string, path: string, q: URLSearchParams, body: Json, tok
     return [200, page(db.orders.filter((o) =>
       (!q.get('status') || o.status === q.get('status'))
       && (!q.get('wilaya_code') || o.wilaya_code === Number(q.get('wilaya_code')))
-      && (!search || includes(search, o.number, o.customer_name, o.customer_phone))), q)];
+      && (!search || includes(search, o.number, o.customer_name, localize(o.customer_name), o.customer_phone))), q)];
   }
   if (is('PATCH', '/admin/shop')) {
     return [200, Object.assign(db.shop, readFields(body, {
@@ -255,7 +256,7 @@ export function createDemoFetch(latencyMs = 120): typeof fetch {
         new Headers(init?.headers).get('Authorization'), db,
       );
       if ((init?.method ?? 'GET') !== 'GET') saveState(db); // a rejected request throws first, so nothing is half-saved
-      return new Response(status === 204 ? null : JSON.stringify(data), { status });
+      return new Response(status === 204 ? null : JSON.stringify(localize(data)), { status });
     } catch (err) {
       if (!(err instanceof HttpError)) throw err;
       return new Response(JSON.stringify({ detail: err.detail }), { status: err.status });

@@ -1,31 +1,34 @@
-// Small shared pieces for the admin screens (same look as the storefront: slate + indigo, RTL).
+// Small shared pieces for the admin screens (same look as the storefront: slate + indigo).
 import { AlertCircle, Loader2 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ApiError } from '../../api/errors';
+import { ApiError, MESSAGES } from '../../api/errors';
 import { formatDzd } from '../../api/format';
+import { useI18n } from '../../i18n';
 
 export const errorText = (err: unknown): string =>
-  err instanceof ApiError ? err.message : 'حدث خطأ غير متوقع، أعد المحاولة';
+  err instanceof ApiError ? err.message : MESSAGES.generic;
 
 export function Money({ amount, className = '' }: { amount: number; className?: string }) {
   return <span dir="ltr" className={`font-mono ${className}`}>{formatDzd(amount)}</span>;
 }
 
 export function ErrorBox({ message, onRetry }: { message?: string; onRetry?: () => void }) {
+  const { t } = useI18n();
   if (!message) return null;
   return (
     <div role="alert" className="p-3 bg-rose-50 border border-rose-100 rounded-xl text-rose-700 text-xs sm:text-sm font-semibold flex items-center gap-2">
       <AlertCircle size={16} aria-hidden="true" />
       <span className="flex-1">{message}</span>
-      {onRetry && <button type="button" onClick={onRetry} className="underline font-bold">إعادة المحاولة</button>}
+      {onRetry && <button type="button" onClick={onRetry} className="underline font-bold">{t.retry}</button>}
     </div>
   );
 }
 
-export function Spinner({ label = 'جارٍ التحميل…' }: { label?: string }) {
+export function Spinner({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <div role="status" className="flex items-center justify-center gap-2 py-10 text-slate-500 text-sm">
-      <Loader2 className="animate-spin" size={18} aria-hidden="true" /> {label}
+      <Loader2 className="animate-spin" size={18} aria-hidden="true" /> {label ?? t.loading}
     </div>
   );
 }

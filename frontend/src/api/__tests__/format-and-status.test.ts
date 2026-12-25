@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { formatDzd } from '../format';
-import { isFinal, NEXT_STATUSES, STATUS_LABELS } from '../orderStatus';
+import { ar } from '../../i18n/ar';
+import { isFinal, NEXT_STATUSES } from '../orderStatus';
 
 describe('formatDzd', () => {
   it.each([
@@ -20,7 +21,7 @@ describe('order status rules', () => {
     expect(NEXT_STATUSES.pending).toEqual(['shipped', 'cancelled']);
     expect(NEXT_STATUSES.shipped).toEqual(['completed', 'cancelled']);
     expect(isFinal('completed') && isFinal('cancelled')).toBe(true);
-    expect(Object.keys(STATUS_LABELS).sort()).toEqual(['cancelled', 'completed', 'pending', 'shipped']);
+    expect(Object.keys(ar.status).sort()).toEqual(['cancelled', 'completed', 'pending', 'shipped']);
   });
 
   it('matches ALLOWED_TRANSITIONS in the backend source', () => {
