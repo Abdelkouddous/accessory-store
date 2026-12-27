@@ -94,14 +94,13 @@ The alert contains the customer's name, phone and address, so use a private chat
 
 A public demo that needs no backend: the same UI on an in-browser copy of the API, with sample data kept in the visitor's browser. It is clearly labelled, sends no orders and blocks WhatsApp. Why: [ADR-0004](docs/adr/0004-firebase-portfolio-demo.md).
 
-GitHub publishes it (`.github/workflows/publish-demo.yml`) after each merge to `main` that changes the frontend, then checks that https://accessory-store-2c089.web.app serves the new version. To publish by hand: *Actions → Publish demo → Run workflow*.
+It opens in English, with French and Arabic in the switcher, at https://accessory-store-2c089.web.app. To publish a new version, signed in to the Firebase account that owns `accessory-store-2c089`:
 
-One-time setup:
-
-1. In Google Cloud, project `accessory-store-2c089`, create a service account named `github-publish` with only two roles: **Firebase Hosting Admin** and **API Keys Viewer**.
-2. Create a JSON key for it and paste the file's content into the GitHub secret `FIREBASE_DEPLOY_KEY` (*Settings → Secrets and variables → Actions*). Then delete the file. Never commit or share it.
-
-From a computer: `npm --prefix frontend ci && npx -y firebase-tools login && npx -y firebase-tools deploy --only hosting`.
+```bash
+npm --prefix frontend ci
+npx -y firebase-tools login
+npx -y firebase-tools deploy --only hosting
+```
 
 Demo admin: `demo@example.com` / `demo1234` at `/#admin`. The real store never uses this mode.
 
