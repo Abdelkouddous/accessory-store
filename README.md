@@ -1,105 +1,103 @@
-![Accessory Store: Arabic cash-on-delivery storefront and admin dashboard on a FastAPI + PostgreSQL API](docs/cover.png)
+![Accessory Store: a full-stack e-commerce shop with storefront, checkout and admin dashboard](docs/cover.png)
 
 # Accessory Store
 
-An Algerian phone-accessories shop with cash-on-delivery: a React storefront and admin dashboard (Arabic, right-to-left) and a FastAPI + PostgreSQL API with delivery pricing for all 69 wilayas.
+**A complete e-commerce shop, from product page to paid delivery.** Customers order with one short form, no account needed, and pay cash on delivery. The owner manages orders, products and delivery prices from a private dashboard.
 
-| Folder | What | Details |
-|---|---|---|
-| [`backend/`](backend/) | FastAPI API, PostgreSQL, Alembic, pytest, Scalar docs at `/docs` | [backend/README.md](backend/README.md) |
-| [`frontend/`](frontend/) | Vite + React 19 + TypeScript + Tailwind storefront and admin dashboard | [frontend/README.md](frontend/README.md) |
-| [`docs/`](docs/) | ADRs, the shared API contract (`openapi.json`), design briefs, portfolio material | [docs/adr/](docs/adr/) |
+[![CI](https://github.com/Abdelkouddous/accessory-store/actions/workflows/ci.yml/badge.svg)](https://github.com/Abdelkouddous/accessory-store/actions/workflows/ci.yml)
+![React 19](https://img.shields.io/badge/React_19-20232a?logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169e1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ed?logo=docker&logoColor=white)
 
-> **Status:** the storefront and the admin dashboard (`#admin`) run on the API: real cash-on-delivery orders, server-side prices, admin login with email + password. See [ADR-0003](docs/adr/0003-connect-storefront-to-api.md).
+### [▶ Try the live demo](https://abdelkouddous.github.io/accessory-store/)
 
-## Screenshots
+Place an order, then open the [admin dashboard](https://abdelkouddous.github.io/accessory-store/#admin) with `demo@example.com` / `demo1234` and ship it. The demo uses sample data that stays in your browser, so try anything you like.
 
-Real screens from the running app (sample data from the seed).
+![Storefront home page](docs/screenshots/en/store-desktop.webp)
 
-| Checkout (mobile) | Order confirmed | Admin: orders |
-|---|---|---|
-| <img src="docs/screenshots/m-checkout.webp" width="230" alt="Mobile checkout with delivery fee and estimated total"> | <img src="docs/screenshots/m-success.webp" width="230" alt="Order confirmation with the server's total"> | <img src="docs/screenshots/admin-orders.webp" width="420" alt="Admin dashboard: stats and orders with allowed status actions"> |
+## What it does
 
-More: [storefront (desktop)](docs/screenshots/store-desktop.webp) · [admin products](docs/screenshots/admin-products.webp) · [delivery prices](docs/screenshots/admin-shipping.webp) · [API docs (Scalar)](docs/screenshots/scalar.png) · [portfolio frames](docs/portfolio/)
+**For customers**
+- Browse by category, see delivery costs before ordering, and check out without creating an account
+- Home delivery or pickup point, priced for each of Algeria's 69 provinces
+- English, French and Arabic, with a true right-to-left layout
+- Designed for phones first, with an optional WhatsApp confirmation
 
-## Quick start
+**For the shop owner**
+- See cash to collect, pending orders and sold-out products at a glance
+- Search and filter orders, then move them from pending to shipped to paid
+- Edit products, sale prices, delivery fees and store settings
+- Get a Telegram message for every new order (optional)
 
-Everything in Docker:
+| Checkout | Order received | Arabic, right to left |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/en/m-checkout-en.webp" width="240" alt="Mobile checkout with delivery options and the estimated total"> | <img src="docs/screenshots/en/m-success-en.webp" width="240" alt="Order confirmation with order number and total"> | <img src="docs/screenshots/en/m-home-ar.webp" width="240" alt="The same store in Arabic, laid out right to left"> |
+
+![Admin dashboard: sales figures and orders with their next actions](docs/screenshots/en/admin-orders.webp)
+
+More screens: [products](docs/screenshots/en/admin-products.webp) · [delivery prices](docs/screenshots/en/admin-shipping.webp) · [API reference](docs/screenshots/scalar.png)
+
+## E-commerce problems it solves
+
+| Risk for a shop | How this project handles it |
+|---|---|
+| A customer changes the price in the browser | The server ignores prices it receives and calculates every total from the database |
+| Editing a product rewrites past orders | Each order keeps its own copy of the title, price and image |
+| A slow connection creates the same order twice | Orders are never re-sent automatically, and the customer is told what to do |
+| Fake orders and password guessing | Limits per phone number and per address, based on the visitor's real address |
+| An order skips a step or is changed twice | Only valid status changes are accepted, on the server |
+| Customer data leaks | Order lookup needs both the order number and the phone, and every admin route requires sign-in |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    C([Customer]) --> W[Storefront<br/>React + TypeScript]
+    O([Shop owner]) --> A[Admin dashboard<br/>signed in]
+    W --> API[REST API<br/>FastAPI]
+    A --> API
+    API --> DB[(PostgreSQL)]
+    API -. new order .-> T[Telegram alert]
+```
+
+| Layer | Built with |
+|---|---|
+| **Frontend** | React 19, TypeScript, Tailwind CSS 4, Vite. API types are generated from the backend's contract |
+| **Backend** | Python 3.13, FastAPI, SQLAlchemy 2, Pydantic, Alembic migrations, JWT sign-in |
+| **Database** | PostgreSQL, with constraints that protect prices, totals and quantities |
+| **Quality** | GitHub Actions on every change, Docker, interactive API reference |
+
+The backend is a modular monolith: catalog, orders, shipping, shop and sign-in are separate modules in one simple deployment. The reasons behind each major choice are in the [decision records](docs/adr/).
+
+## Quality
+
+- **70+ API tests** on a real PostgreSQL database, covering prices, order rules, limits and sign-in
+- **140+ interface tests**, including one that fails if a translation is missing
+- **An end-to-end test** that places an order on a phone screen and ships it from the dashboard
+- Checks that the API, its documentation, the database migrations and the frontend types all agree
+
+## Run it locally
+
+You need Docker.
 
 ```bash
+git clone https://github.com/Abdelkouddous/accessory-store.git
+cd accessory-store
 docker compose up --build
 ```
 
-- Storefront: http://localhost:3000
-- API reference (Scalar): http://localhost:8000/docs
-- Demo admin for the API (local only): `admin@example.com` / `change-me-please`
+| | |
+|---|---|
+| Store | http://localhost:3000 (add `?lang=en` for English) |
+| Admin | http://localhost:3000/#admin, `admin@example.com` / `change-me-please` (local only) |
+| API reference | http://localhost:8000/docs |
 
-Without Docker for the apps (Postgres still runs in Docker):
+`make test` runs the backend tests and `make web-check` the frontend ones. See the [backend](backend/README.md) and [frontend](frontend/README.md) guides for development, and [deployment and operations](docs/DEPLOY.md) to put it online.
 
-```bash
-make install      # backend venv + frontend packages
-make db migrate seed
-make run          # API on :8000
-make web          # storefront on :3000 (another terminal)
-```
+## Need a shop like this?
 
-## Checks
+I build online stores, booking platforms and internal tools with React, FastAPI, Laravel and PostgreSQL. This project can be adapted to your products, country, currency, languages and payment methods.
 
-```bash
-make test         # backend: pytest on real Postgres, contract + migration-drift checks
-make web-check    # frontend: TypeScript type check + production build
-```
-
-CI (`.github/workflows/ci.yml`) runs both as separate jobs, `backend` and `frontend`, on every push and pull request.
-
-## Languages
-
-The store and the admin are available in Arabic, English and French, with a switcher in the header. The real store opens in Arabic and the portfolio demo in English; `?lang=en`, `?lang=fr` or `?lang=ar` in a link opens a given language. Product names and descriptions are shown as the shop wrote them. To add a language, see [ADR-0007](docs/adr/0007-ui-languages.md).
-
-## Deploy
-
-`render.yaml` creates the API (Docker) and the storefront (static site). The database is an outside Postgres, [Neon](https://neon.com) for example ([ADR-0006](docs/adr/0006-external-postgres.md)).
-
-1. **Database:** create a Neon project in **AWS Europe (Frankfurt)**. Under *Connect*, turn **connection pooling off** and copy the string that starts with `postgresql://`.
-2. **Render:** *New → Blueprint*, pick this repo, and fill in:
-
-   | Variable | Value |
-   |---|---|
-   | `DATABASE_URL` | the Neon string |
-   | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | your own; the API refuses to start with the default password |
-   | `CORS_ORIGINS` | the storefront URL, without a final `/` |
-   | `VITE_API_URL` | the API URL, without a final `/` |
-   | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional, see "Order alerts" |
-
-3. **Check the URLs** Render really gave you. If they differ, correct `CORS_ORIGINS` and `VITE_API_URL`, then redeploy `accessory-store-web`: `VITE_API_URL` is baked in at build time.
-
-Before real customers use it:
-
-1. In the admin, replace the sample products, check the delivery prices, then save your own WhatsApp number and turn WhatsApp on. In production it starts **off**, because the seeded number is a placeholder.
-2. **Back up the orders.** Neon's free plan can only go back a few hours. Run `pg_dump "<DATABASE_URL>" > backup.sql` regularly and keep the file private (it holds customer data), or move to a paid plan.
-
-Production never gets demo orders, even with `SEED_DEMO_ORDERS=true`.
-
-**Limits** ([ADR-0005](docs/adr/0005-abuse-limits-and-order-alerts.md)): 10 failed logins per address in 15 minutes, 15 orders per address in 10 minutes, 3 orders per phone number per hour. Change them with `LOGIN_ATTEMPTS_PER_15_MIN`, `ORDERS_PER_IP_PER_10_MIN` and `ORDERS_PER_PHONE_PER_HOUR`. Behind a proxy, set `FORWARDED_ALLOW_IPS` to the proxy's addresses (`render.yaml` does this for Render), or all visitors share one limit.
-
-### Order alerts (Telegram, optional)
-
-1. In Telegram, message **@BotFather**, send `/newbot`, and copy the token.
-2. Send any message to your new bot, open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser, and copy `chat.id`.
-3. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` on the API, then place a test order.
-
-The alert contains the customer's name, phone and address, so use a private chat. If Telegram is down, the order is still saved and the problem is logged.
-
-### Portfolio demo (GitHub Pages, free)
-
-A public demo that needs no backend: the same UI on an in-browser copy of the API, with sample data kept in the visitor's browser. It is clearly labelled, sends no orders and blocks WhatsApp. Why: [ADR-0004](docs/adr/0004-firebase-portfolio-demo.md).
-
-**https://abdelkouddous.github.io/accessory-store/** opens in English, with French and Arabic in the switcher.
-
-GitHub publishes it (`.github/workflows/pages.yml`) after each merge to `main` that changes the frontend, or from *Actions → Publish demo → Run workflow*. It needs no secret. One-time setup: a public repository, then *Settings → Pages → Source: GitHub Actions*.
-
-Demo admin: `demo@example.com` / `demo1234` at `/#admin`. The real store never uses this mode.
-
-## Working with Claude Code
-
-`CLAUDE.md` holds the rules for both apps, and `.claude/agents/` has six agents (architect, reviewer, test writer, migration guard, API contract keeper, UI/UX designer). Decisions are recorded in [`docs/adr/`](docs/adr/).
+**[Hire me on Upwork](https://www.upwork.com/freelancers/~019d1b44ee416f42c6)** · [More projects on GitHub](https://github.com/Abdelkouddous)
