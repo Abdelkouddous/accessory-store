@@ -90,17 +90,13 @@ Production never gets demo orders, even with `SEED_DEMO_ORDERS=true`.
 
 The alert contains the customer's name, phone and address, so use a private chat. If Telegram is down, the order is still saved and the problem is logged.
 
-### Portfolio demo (Firebase Hosting, free)
+### Portfolio demo (GitHub Pages, free)
 
 A public demo that needs no backend: the same UI on an in-browser copy of the API, with sample data kept in the visitor's browser. It is clearly labelled, sends no orders and blocks WhatsApp. Why: [ADR-0004](docs/adr/0004-firebase-portfolio-demo.md).
 
-It opens in English, with French and Arabic in the switcher, at https://accessory-store-2c089.web.app. To publish a new version, signed in to the Firebase account that owns `accessory-store-2c089`:
+**https://abdelkouddous.github.io/accessory-store/** opens in English, with French and Arabic in the switcher.
 
-```bash
-npm --prefix frontend ci
-npx -y firebase-tools login
-npx -y firebase-tools deploy --only hosting
-```
+GitHub publishes it (`.github/workflows/pages.yml`) after each merge to `main` that changes the frontend, or from *Actions → Publish demo → Run workflow*. It needs no secret. One-time setup: a public repository, then *Settings → Pages → Source: GitHub Actions*.
 
 Demo admin: `demo@example.com` / `demo1234` at `/#admin`. The real store never uses this mode.
 

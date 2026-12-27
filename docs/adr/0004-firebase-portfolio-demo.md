@@ -4,6 +4,8 @@
 - **Date:** 2026-12-23
 - **Deciders:** project owner
 
+> **Update, 2026-12-27:** the demo is now published on GitHub Pages by `.github/workflows/pages.yml`, because the owner wants no deploy key and no other host. Everything else here still applies. `firebase.json` stays while the old address is in use.
+
 ## Context
 Clients should be able to try the store from a link. `render.yaml` deploys the full stack, but on the free plan the API sleeps when idle and the database is time-limited, which makes a poor first impression. The owner's Kitab project solves this with Firebase Hosting (free Spark plan) and a demo mode that runs in the browser, and asked for the same here.
 
